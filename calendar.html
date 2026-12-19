@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Календарь прогнозов | @prognozodrom</title>
+<style>
+  :root{
+    --bg:#0f1420; --card:#1a2233; --card2:#202b40; --text:#eaf0fa;
+    --muted:#8fa0bd; --accent:#5b9dff; --ok:#3ddc84; --bad:#ff5c6c; --wait:#ffc75b;
+    --line:#2a3854;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       padding:16px 14px 40px; max-width:640px; margin:0 auto}
+  .head{display:flex; flex-direction:column; gap:6px; padding:18px 16px; background:linear-gradient(135deg,#1b2b4d,#131a2c);
+        border-radius:16px; border:1px solid var(--line)}
+  .head h1{font-size:19px; letter-spacing:.2px}
+  .head .sub{color:var(--muted); font-size:13px}
+  .score{display:flex; align-items:center; gap:10px; margin-top:6px}
+  .score b{font-size:17px; color:var(--accent)}
+  .bar{flex:1; height:8px; border-radius:6px; background:#2a3854; overflow:hidden}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,#5b9dff,#3ddc84); border-radius:6px; transition:width .4s}
+  .filters{display:flex; gap:8px; margin:14px 0 12px; flex-wrap:wrap}
+  .fbtn{padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:var(--card);
+        color:var(--muted); font-size:13px; cursor:pointer}
+  .fbtn.on{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600}
+  .sect{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:18px 4px 8px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 14px; margin-bottom:10px}
+  .card .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+  .card h2{font-size:15.5px; line-height:1.35; font-weight:600}
+  .tag{flex-shrink:0; font-size:11.5px; padding:4px 9px; border-radius:12px; font-weight:600; white-space:nowrap}
+  .tag.wait{background:rgba(255,199,91,.15); color:var(--wait)}
+  .tag.win{background:rgba(61,220,132,.15); color:var(--ok)}
+  .tag.lose{background:rgba(255,92,108,.15); color:var(--bad)}
+  .meta{display:flex; gap:14px; margin-top:9px; font-size:13px; color:var(--muted); flex-wrap:wrap}
+  .meta b{color:var(--text); font-weight:600}
+  .note{margin-top:9px; font-size:13px; line-height:1.45; color:#c6d3ea; border-left:3px solid var(--line); padding-left:10px}
+  .empty{color:var(--muted); font-size:13.5px; padding:14px; text-align:center; border:1px dashed var(--line); border-radius:12px}
+  .foot{margin-top:22px; text-align:center; font-size:13.5px}
+  .foot a{color:var(--accent); text-decoration:none; display:inline-block; margin:4px 10px}
+  .src{color:#5c6c8c; font-size:11.5px; text-align:center; margin-top:14px}
+  .toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--card2);
+         border:1px solid var(--line); color:var(--muted); font-size:12.5px; padding:8px 14px; border-radius:20px;
+         opacity:0; transition:opacity .4s; pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>Календарь прогнозов</h1>
+  <div class="sub">@prognozodrom — прогнозы и их итоги</div>
+  <div class="score"><span>Точность канала:</span><b id="score">—</b><div class="bar"><i id="bar" style="width:0%"></i></div></div>
+</div>
+
+<div class="filters">
+  <button class="fbtn on" data-f="all">Все</button>
+  <button class="fbtn" data-f="wait">Ожидаются</button>
+  <button class="fbtn" data-f="win">Сбылись</button>
+  <button class="fbtn" data-f="lose">Не сбылись</button>
+</div>
+
+<div id="active-sect" class="sect">Ожидаются</div>
+<div id="active"></div>
+<div id="arch-sect" class="sect" style="display:none">Архив</div>
+<div id="archive"></div>
+
+<div class="foot">
+  <a href="https://t.me/prognozodrom" target="_blank">→ Канал @prognozodrom</a>
+  <a href="https://t.me/prognozodromchat" target="_blank">→ Чат прогнозов</a>
+</div>
+<div class="src" id="src"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   КАК ПОДКЛЮЧИТЬ GOOGLE ТАБЛИЦУ (займёт 5 минут):
+
+   1. Импортируйте файл prognozy.csv в Google Таблицы
+      (Файл -> Импорт -> Загрузить). Или создайте таблицу с колонками:
+      title | deadline | prob | status | note
+   2. Заполните строки. status может быть только:
+      wait — ожидается, win — сбылся, lose — не сбылся.
+   3. Файл -> Совместный доступ -> «Все, у кого есть ссылка» — читатель.
+   4. Файл -> Поделиться -> Опубликовать в интернете ->
+      выберите лист, формат CSV, нажмите «Опубликовать».
+   5. Скопируйте полученную ссылку и вставьте её ниже
+      в переменную SHEET_URL (вместо слова ПУСТО).
+   6. Сохраните файл и залейте на GitHub Pages / Netlify.
+
+   После этого прогнозы меняются ТОЛЬКО в таблице —
+   страница подхватит их сама при открытии.
+   ================================================================ */
+var SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRmVqy8DzU9yg_7IAa8VaBsUEVZsfa9OJm6luIkunrbhiSp7nUJC2H0PqCLGsDAM5shYwEfeevcLc7G/pub?output=csv";
+
+/* Демо-данные: показываются, пока SHEET_URL не задан
+   или таблица недоступна. Их можно не трогать. */
+var DEMO = [
+  {title:"Медь уйдёт ниже $11 000 за тонну до 24 декабря", deadline:"24.12.2026", prob:"35%", status:"wait", note:"Рынок спокоен, без паники на новостях."},
+  {title:"Карлсен возьмёт 10-й титул чемпиона мира по блицу", deadline:"30.12.2026", prob:"65%", status:"wait", note:"Главный фаворит чемпионата мира в Стамбуле."},
+  {title:"TENET обойдёт Haval по продажам за декабрь", deadline:"31.12.2026", prob:"60%", status:"wait", note:"Разрыв в ноябре — 1 699 машин, темпы роста за TENET."},
+  {title:"Neuralink выпустит имплант Blindsight до 10 января", deadline:"10.01.2027", prob:"15%", status:"wait", note:"Испытаний на людях пока нет; следим за аккаунтом Маска."}
+];
+
+var LABEL = {wait:"Ожидается", win:"Сбылся", lose:"Не сбылся"};
+var ORDER = {wait:0, win:1, lose:2};
+var filter = "all";
+
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 3500);
+}
+
+/* Простой CSV-парсер (справляется с кавычками) */
+function parseCSV(text){
+  var rows = [], row = [], cur = "", inQ = false;
+  for (var i = 0; i < text.length; i++){
+    var c = text[i];
+    if (inQ){
+      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ","){ row.push(cur); cur = ""; }
+      else if (c === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+      else if (c === "\r"){ /* пропускаем */ }
+      else cur += c;
+    }
+  }
+  if (cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(x){ return x.trim() !== ""; }); });
+}
+
+function normStatus(s){
+  s = (s || "").trim().toLowerCase();
+  if (s === "win" || s === "сбылся") return "win";
+  if (s === "lose" || s === "не сбылся") return "lose";
+  return "wait";
+}
+
+function normalize(rows){
+  if (!rows.length) return [];
+  /* если первая строка — заголовки, пропускаем её */
+  var head = rows[0].join("|").toLowerCase();
+  var data = (head.indexOf("title") !== -1 || head.indexOf("заголовок") !== -1) ? rows.slice(1) : rows;
+  return data.map(function(r){
+    return { title:(r[0]||"").trim(), deadline:(r[1]||"").trim(), prob:(r[2]||"").trim(),
+             status:normStatus(r[3]), note:(r[4]||"").trim() };
+  }).filter(function(x){ return x.title; });
+}
+
+function render(items){
+  var act = [], arch = [];
+  items.forEach(function(p){ (p.status === "wait" ? act : arch).push(p); });
+  act.sort(function(a,b){ return (a.deadline > b.deadline) ? 1 : (a.deadline < b.deadline ? -1 : 0); });
+  arch.sort(function(a,b){ return (a.deadline < b.deadline) ? 1 : (a.deadline > b.deadline ? -1 : 0); });
+
+  var wins = arch.filter(function(p){ return p.status === "win"; }).length;
+  var el = document.getElementById("score");
+  var bar = document.getElementById("bar");
+  if (arch.length){
+    el.textContent = wins + " из " + arch.length;
+    bar.style.width = Math.round(wins / arch.length * 100) + "%";
+  } else {
+    el.textContent = "скоро узнаем";
+    bar.style.width = "0%";
+  }
+
+  function html(p){
+    return '<div class="card">' +
+      '<div class="top"><h2>' + esc(p.title) + '</h2>' +
+      '<span class="tag ' + p.status + '">' + LABEL[p.status] + '</span></div>' +
+      '<div class="meta"><span>Срок: <b>' + esc(p.deadline || "—") + '</b></span>' +
+      '<span>Вероятность: <b>' + esc(p.prob || "—") + '</b></span></div>' +
+      (p.note ? '<div class="note">' + esc(p.note) + '</div>' : "") +
+      '</div>';
+  }
+
+  var showAct = filter === "all" || filter === "wait" ? act : [];
+  var showArch = filter === "all" ? arch : arch.filter(function(p){ return p.status === filter; });
+
+  document.getElementById("active-sect").style.display = (showAct.length || filter === "wait") ? "block" : "none";
+  document.getElementById("arch-sect").style.display = showArch.length ? "block" : (filter === "all" ? "none" : "block");
+  document.getElementById("active").innerHTML = showAct.length ? showAct.map(html).join("") :
+      (filter !== "wait" ? "" : '<div class="empty">Открытых прогнозов нет — загляните в архив!</div>');
+  document.getElementById("archive").innerHTML = showArch.length ? showArch.map(html).join("") :
+      (filter === "wait" ? "" : '<div class="empty">Архив пока пуст — итоги появятся после первых дедлайнов.</div>');
+}
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+document.querySelectorAll(".fbtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".fbtn").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on"); filter = b.dataset.f; render(current);
+  });
+});
+
+var current = DEMO;
+
+if (SHEET_URL && SHEET_URL !== "ПУСТО"){
+  fetch(SHEET_URL)
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function(text){
+      var items = normalize(parseCSV(text));
+      if (!items.length) throw new Error("empty");
+      current = items;
+      document.getElementById("src").textContent = "Данные: Google Таблица";
+      render(current);
+    })
+    .catch(function(){
+      document.getElementById("src").textContent = "Таблица недоступна — показаны примеры";
+      toast("Не удалось загрузить таблицу. Проверьте ссылку SHEET_URL");
+      render(current);
+    });
+} else {
+  document.getElementById("src").textContent = "Сейчас показаны примеры. Подключите таблицу (SHEET_URL в коде)";
+  render(current);
+}
+</script>
+</body>
+</html>
