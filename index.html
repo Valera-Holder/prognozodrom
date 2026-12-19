@@ -44,6 +44,18 @@
          border:1px solid var(--line); color:var(--muted); font-size:12.5px; padding:8px 14px; border-radius:20px;
          opacity:0; transition:opacity .4s; pointer-events:none}
   .toast.show{opacity:1}
+  .vtoggle{display:flex; gap:8px; margin:0 0 12px}
+  .vbtn{padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:var(--card);
+        color:var(--muted); font-size:13px; cursor:pointer}
+  .vbtn.on{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600}
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  @media (max-width:360px){ .grid{grid-template-columns:1fr} }
+  .grid .card{margin-bottom:0; display:flex; flex-direction:column; min-height:175px}
+  .grid .card h2{font-size:14px}
+  .grid .card .meta{gap:8px; margin-top:auto; padding-top:8px}
+  .grid .note{font-size:12.5px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
+              overflow:hidden; margin-bottom:4px}
+  .grid .empty{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -59,6 +71,11 @@
   <button class="fbtn" data-f="wait">Ожидаются</button>
   <button class="fbtn" data-f="win">Сбылись</button>
   <button class="fbtn" data-f="lose">Не сбылись</button>
+</div>
+
+<div class="vtoggle">
+  <button class="vbtn on" data-v="list">&#9776; Список</button>
+  <button class="vbtn" data-v="grid">&#8862; Карточки</button>
 </div>
 
 <div id="active-sect" class="sect">Ожидаются</div>
@@ -92,7 +109,7 @@
    После этого прогнозы меняются ТОЛЬКО в таблице —
    страница подхватит их сама при открытии.
    ================================================================ */
-var SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRmVqy8DzU9yg_7IAa8VaBsUEVZsfa9OJm6luIkunrbhiSp7nUJC2H0PqCLGsDAM5shYwEfeevcLc7G/pub?output=csv";
+var SHEET_URL = "ПУСТО";
 
 /* Демо-данные: показываются, пока SHEET_URL не задан
    или таблица недоступна. Их можно не трогать. */
@@ -193,6 +210,27 @@ function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
+var view = "list";
+try { view = localStorage.getItem("pv_view") || "list"; } catch(e) {}
+
+function applyView(){
+  document.querySelectorAll(".vbtn").forEach(function(x){
+    x.classList.toggle("on", x.dataset.v === view);
+  });
+  ["active", "archive"].forEach(function(id){
+    document.getElementById(id).classList.toggle("grid", view === "grid");
+  });
+}
+
+document.querySelectorAll(".vbtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    view = b.dataset.v;
+    try { localStorage.setItem("pv_view", view); } catch(e) {}
+    applyView();
+  });
+});
+applyView();
+
 document.querySelectorAll(".fbtn").forEach(function(b){
   b.addEventListener("click", function(){
     document.querySelectorAll(".fbtn").forEach(function(x){ x.classList.remove("on"); });
@@ -202,7 +240,7 @@ document.querySelectorAll(".fbtn").forEach(function(b){
 
 var current = DEMO;
 
-if (SHEET_URL && SHEET_URL !== "ПУСТО"){
+if (SHEET_URL && SHEET_URL !== "https://docs.google.com/spreadsheets/d/e/2PACX-1vRmVqy8DzU9yg_7IAa8VaBsUEVZsfa9OJm6luIkunrbhiSp7nUJC2H0PqCLGsDAM5shYwEfeevcLc7G/pub?output=csv"){
   fetch(SHEET_URL)
     .then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(function(text){
