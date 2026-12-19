@@ -21,10 +21,20 @@
   .score b{font-size:17px; color:var(--accent)}
   .bar{flex:1; height:8px; border-radius:6px; background:#2a3854; overflow:hidden}
   .bar i{display:block; height:100%; background:linear-gradient(90deg,#5b9dff,#3ddc84); border-radius:6px; transition:width .4s}
+
+  /* переключатель вида */
+  .views{display:flex; gap:8px; margin:14px 0 0}
+  .vbtn{flex:1; display:flex; align-items:center; justify-content:center; gap:7px;
+        padding:8px 6px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+        color:var(--muted); font-size:13px; cursor:pointer; transition:background .2s,color .2s}
+  .vbtn svg{width:15px; height:15px; flex-shrink:0}
+  .vbtn.on{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600}
+
   .filters{display:flex; gap:8px; margin:14px 0 12px; flex-wrap:wrap}
   .fbtn{padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:var(--card);
         color:var(--muted); font-size:13px; cursor:pointer}
   .fbtn.on{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600}
+
   .sect{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:18px 4px 8px}
   .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 14px; margin-bottom:10px}
   .card .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
@@ -36,13 +46,46 @@
   .meta{display:flex; gap:14px; margin-top:9px; font-size:13px; color:var(--muted); flex-wrap:wrap}
   .meta b{color:var(--text); font-weight:600}
   .note{margin-top:9px; font-size:13px; line-height:1.45; color:#c6d3ea; border-left:3px solid var(--line); padding-left:10px}
+  .plink{display:inline-block; margin-top:11px; padding:7px 14px; border-radius:10px; background:var(--accent);
+         color:#0b1020; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer}
+  .plink.none{background:transparent; border:1px dashed var(--line); color:var(--muted); font-weight:400}
   .empty{color:var(--muted); font-size:13.5px; padding:14px; text-align:center; border:1px dashed var(--line); border-radius:12px}
+
+  /* вид «Карточки» */
+  .cards-wrap{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  .cards-wrap .card{margin-bottom:0}
+  .cards-wrap .card h2{font-size:14px}
+  .cards-wrap .meta{flex-direction:column; gap:4px}
+  @media(max-width:430px){ .cards-wrap{grid-template-columns:1fr} }
+
+  /* вид «Календарь» */
+  .cal{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; margin-top:14px}
+  .cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .cal-nav .lbl{font-size:15px; font-weight:600}
+  .cal-nav button{width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:var(--card2);
+                  color:var(--text); font-size:16px; cursor:pointer}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+  .dow{font-size:11px; color:var(--muted); text-align:center; padding:4px 0}
+  .day{position:relative; aspect-ratio:1/1; border:none; border-radius:10px; background:transparent;
+       color:var(--text); font-size:13.5px; cursor:pointer}
+  .day .num{position:absolute; top:50%; left:50%; transform:translate(-50%,-58%)}
+  .day .dot{position:absolute; bottom:5px; left:50%; transform:translateX(-50%); width:6px; height:6px; border-radius:50%}
+  .dot.wait{background:var(--wait)} .dot.win{background:var(--ok)} .dot.lose{background:var(--bad)}
+  .day.off{color:#4a5876; cursor:default}
+  .day.today{border:1px solid var(--accent)}
+  .day.sel{background:var(--accent); color:#0b1020; font-weight:700}
+  .day.has{background:var(--card2)}
+  .day.sel .dot{background:#0b1020}
+  #day-panel{margin-top:12px}
+  #day-panel .dlbl{font-size:14px; color:var(--muted); margin:2px 4px 8px; text-transform:none; letter-spacing:0}
+  .hint{color:var(--muted); font-size:13px; padding:10px 4px; text-align:center}
+
   .foot{margin-top:22px; text-align:center; font-size:13.5px}
   .foot a{color:var(--accent); text-decoration:none; display:inline-block; margin:4px 10px}
   .src{color:#5c6c8c; font-size:11.5px; text-align:center; margin-top:14px}
   .toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--card2);
          border:1px solid var(--line); color:var(--muted); font-size:12.5px; padding:8px 14px; border-radius:20px;
-         opacity:0; transition:opacity .4s; pointer-events:none}
+         opacity:0; transition:opacity .4s; pointer-events:none; max-width:90%; text-align:center}
   .toast.show{opacity:1}
 </style>
 </head>
@@ -54,17 +97,43 @@
   <div class="score"><span>Точность канала:</span><b id="score">—</b><div class="bar"><i id="bar" style="width:0%"></i></div></div>
 </div>
 
-<div class="filters">
+<div class="views" id="views">
+  <button class="vbtn on" data-v="list" title="Список">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"/></svg>
+    Список</button>
+  <button class="vbtn" data-v="cards" title="Карточки">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="5.4" height="5.4" rx="1.4"/><rect x="9.1" y="1.5" width="5.4" height="5.4" rx="1.4"/><rect x="1.5" y="9.1" width="5.4" height="5.4" rx="1.4"/><rect x="9.1" y="9.1" width="5.4" height="5.4" rx="1.4"/></svg>
+    Карточки</button>
+  <button class="vbtn" data-v="cal" title="Календарь">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6h13M5 1v3M11 1v3" stroke-linecap="round"/></svg>
+    Календарь</button>
+</div>
+
+<div class="filters" id="filters">
   <button class="fbtn on" data-f="all">Все</button>
   <button class="fbtn" data-f="wait">Ожидаются</button>
   <button class="fbtn" data-f="win">Сбылись</button>
   <button class="fbtn" data-f="lose">Не сбылись</button>
 </div>
 
-<div id="active-sect" class="sect">Ожидаются</div>
-<div id="active"></div>
-<div id="arch-sect" class="sect" style="display:none">Архив</div>
-<div id="archive"></div>
+<div id="view-list-cards">
+  <div id="active-sect" class="sect">Ожидаются</div>
+  <div id="active"></div>
+  <div id="arch-sect" class="sect" style="display:none">Архив</div>
+  <div id="archive"></div>
+</div>
+
+<div id="view-cal" style="display:none">
+  <div class="cal">
+    <div class="cal-nav">
+      <button id="cal-prev" title="Предыдущий месяц">‹</button>
+      <div class="lbl" id="cal-label"></div>
+      <button id="cal-next" title="Следующий месяц">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+  <div id="day-panel"></div>
+</div>
 
 <div class="foot">
   <a href="https://t.me/prognozodrom" target="_blank">→ Канал @prognozodrom</a>
@@ -77,9 +146,10 @@
 /* ================================================================
    КАК ПОДКЛЮЧИТЬ GOOGLE ТАБЛИЦУ (займёт 5 минут):
 
-   1. Импортируйте файл prognozy.csv в Google Таблицы
-      (Файл -> Импорт -> Загрузить). Или создайте таблицу с колонками:
-      title | deadline | prob | status | note
+   1. В таблице нужны колонки (первая строка — заголовки):
+      title | deadline | prob | status | note | link
+      link — необязательная колонка: ссылка на пост с прогнозом,
+      например https://t.me/prognozodrom/4
    2. Заполните строки. status может быть только:
       wait — ожидается, win — сбылся, lose — не сбылся.
    3. Файл -> Совместный доступ -> «Все, у кого есть ссылка» — читатель.
@@ -92,20 +162,21 @@
    После этого прогнозы меняются ТОЛЬКО в таблице —
    страница подхватит их сама при открытии.
    ================================================================ */
-var SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRmVqy8DzU9yg_7IAa8VaBsUEVZsfa9OJm6luIkunrbhiSp7nUJC2H0PqCLGsDAM5shYwEfeevcLc7G/pub?output=csv";
+var SHEET_URL = "https://docs.google.com/spreadsheets/d/1eUu3ZzK1j6gSpgFYKqGJzqxRfrWI1gjB1gPFrIz8HI0/edit?usp=sharing";
 
 /* Демо-данные: показываются, пока SHEET_URL не задан
    или таблица недоступна. Их можно не трогать. */
 var DEMO = [
-  {title:"Медь уйдёт ниже $11 000 за тонну до 24 декабря", deadline:"24.12.2026", prob:"35%", status:"wait", note:"Рынок спокоен, без паники на новостях."},
-  {title:"Карлсен возьмёт 10-й титул чемпиона мира по блицу", deadline:"30.12.2026", prob:"65%", status:"wait", note:"Главный фаворит чемпионата мира в Стамбуле."},
-  {title:"TENET обойдёт Haval по продажам за декабрь", deadline:"31.12.2026", prob:"60%", status:"wait", note:"Разрыв в ноябре — 1 699 машин, темпы роста за TENET."},
-  {title:"Neuralink выпустит имплант Blindsight до 10 января", deadline:"10.01.2027", prob:"15%", status:"wait", note:"Испытаний на людях пока нет; следим за аккаунтом Маска."}
+  {title:"Медь уйдёт ниже $11 000 за тонну до 24 декабря", deadline:"24.12.2026", prob:"35%", status:"wait", note:"Рынок спокоен, без паники на новостях.", link:""},
+  {title:"Карлсен возьмёт 10-й титул чемпиона мира по блицу", deadline:"30.12.2026", prob:"65%", status:"wait", note:"Главный фаворит чемпионата мира в Стамбуле.", link:""},
+  {title:"TENET обойдёт Haval по продажам за декабрь", deadline:"31.12.2026", prob:"60%", status:"wait", note:"Разрыв в ноябре — 1 699 машин, темпы роста за TENET.", link:""},
+  {title:"Neuralink выпустит имплант Blindsight до 10 января", deadline:"10.01.2027", prob:"15%", status:"wait", note:"Испытаний на людях пока нет; следим за аккаунтом Маска.", link:""}
 ];
 
 var LABEL = {wait:"Ожидается", win:"Сбылся", lose:"Не сбылся"};
-var ORDER = {wait:0, win:1, lose:2};
 var filter = "all";
+var view = "list";
+var current = DEMO;
 
 function toast(msg){
   var t = document.getElementById("toast");
@@ -142,20 +213,85 @@ function normStatus(s){
 
 function normalize(rows){
   if (!rows.length) return [];
-  /* если первая строка — заголовки, пропускаем её */
-  var head = rows[0].join("|").toLowerCase();
-  var data = (head.indexOf("title") !== -1 || head.indexOf("заголовок") !== -1) ? rows.slice(1) : rows;
+  var first = rows[0].join("|").toLowerCase();
+  var hasHead = first.indexOf("title") !== -1 || first.indexOf("заголовок") !== -1 || first.indexOf("прогноз") !== -1;
+  var data = hasHead ? rows.slice(1) : rows;
+  var idx = {title:0, deadline:1, prob:2, status:3, note:4, link:5};
+  if (hasHead){
+    var h = rows[0].map(function(s){ return s.trim().toLowerCase(); });
+    function find(names, dflt){
+      for (var i = 0; i < h.length; i++)
+        for (var j = 0; j < names.length; j++)
+          if (h[i] && h[i].indexOf(names[j]) !== -1) return i;
+      return dflt;
+    }
+    idx = {
+      title:    find(["title","заголовок","прогноз"], 0),
+      deadline: find(["deadline","дата"], 1),
+      prob:     find(["prob","вероятность"], 2),
+      status:   find(["status","статус"], 3),
+      note:     find(["note","итог","коммент"], 4),
+      link:     find(["link","ссылка","пост"], 5)
+    };
+  }
   return data.map(function(r){
-    return { title:(r[0]||"").trim(), deadline:(r[1]||"").trim(), prob:(r[2]||"").trim(),
-             status:normStatus(r[3]), note:(r[4]||"").trim() };
+    return { title:(r[idx.title]||"").trim(), deadline:(r[idx.deadline]||"").trim(),
+             prob:(r[idx.prob]||"").trim(), status:normStatus(r[idx.status]),
+             note:(r[idx.note]||"").trim(), link:(r[idx.link]||"").trim() };
   }).filter(function(x){ return x.title; });
 }
 
+/* ---------- даты ---------- */
+function parseDate(s){
+  s = (s || "").trim();
+  var m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  return null;
+}
+function keyOf(d){ return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+
+var MON  = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+var MONG = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+var DOW  = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+
+var byDate = {};
+function buildIndex(items){
+  byDate = {};
+  items.forEach(function(p){
+    var d = parseDate(p.deadline);
+    if (d){ var k = keyOf(d); (byDate[k] = byDate[k] || []).push(p); }
+  });
+}
+
+/* ---------- общий рендер ---------- */
+function cardHTML(p){
+  var btn;
+  if (p.link) btn = '<a class="plink" href="' + esc(p.link) + '">Открыть пост</a>';
+  else btn = '<span class="plink none">Добавьте ссылку на пост в колонку link</span>';
+  return '<div class="card">' +
+    '<div class="top"><h2>' + esc(p.title) + '</h2>' +
+    '<span class="tag ' + p.status + '">' + LABEL[p.status] + '</span></div>' +
+    '<div class="meta"><span>Срок: <b>' + esc(p.deadline || "—") + '</b></span>' +
+    '<span>Вероятность: <b>' + esc(p.prob || "—") + '</b></span></div>' +
+    (p.note ? '<div class="note">' + esc(p.note) + '</div>' : "") +
+    btn +
+    '</div>';
+}
+
 function render(items){
+  buildIndex(items);
   var act = [], arch = [];
   items.forEach(function(p){ (p.status === "wait" ? act : arch).push(p); });
-  act.sort(function(a,b){ return (a.deadline > b.deadline) ? 1 : (a.deadline < b.deadline ? -1 : 0); });
-  arch.sort(function(a,b){ return (a.deadline < b.deadline) ? 1 : (a.deadline > b.deadline ? -1 : 0); });
+  function byDateAsc(a,b){
+    var da = parseDate(a.deadline), db = parseDate(b.deadline);
+    if (da && db) return (da > db) ? 1 : (da < db ? -1 : 0);
+    return a.deadline > b.deadline ? 1 : -1;
+  }
+  function byDateDesc(a,b){ return -byDateAsc(a,b); }
+  act.sort(byDateAsc);
+  arch.sort(byDateDesc);
 
   var wins = arch.filter(function(p){ return p.status === "win"; }).length;
   var el = document.getElementById("score");
@@ -168,41 +304,142 @@ function render(items){
     bar.style.width = "0%";
   }
 
-  function html(p){
-    return '<div class="card">' +
-      '<div class="top"><h2>' + esc(p.title) + '</h2>' +
-      '<span class="tag ' + p.status + '">' + LABEL[p.status] + '</span></div>' +
-      '<div class="meta"><span>Срок: <b>' + esc(p.deadline || "—") + '</b></span>' +
-      '<span>Вероятность: <b>' + esc(p.prob || "—") + '</b></span></div>' +
-      (p.note ? '<div class="note">' + esc(p.note) + '</div>' : "") +
-      '</div>';
-  }
-
-  var showAct = filter === "all" || filter === "wait" ? act : [];
+  var showAct  = (filter === "all" || filter === "wait") ? act : [];
   var showArch = filter === "all" ? arch : arch.filter(function(p){ return p.status === filter; });
 
   document.getElementById("active-sect").style.display = (showAct.length || filter === "wait") ? "block" : "none";
   document.getElementById("arch-sect").style.display = showArch.length ? "block" : (filter === "all" ? "none" : "block");
-  document.getElementById("active").innerHTML = showAct.length ? showAct.map(html).join("") :
-      (filter !== "wait" ? "" : '<div class="empty">Открытых прогнозов нет — загляните в архив!</div>');
-  document.getElementById("archive").innerHTML = showArch.length ? showArch.map(html).join("") :
-      (filter === "wait" ? "" : '<div class="empty">Архив пока пуст — итоги появятся после первых дедлайнов.</div>');
+  if (view === "cards" && showAct.length)
+    document.getElementById("active").innerHTML = '<div class="cards-wrap">' + showAct.map(cardHTML).join("") + "</div>";
+  else if (showAct.length)
+    document.getElementById("active").innerHTML = showAct.map(cardHTML).join("");
+  else if (filter === "wait")
+    document.getElementById("active").innerHTML = '<div class="empty">Открытых прогнозов нет — загляните в архив!</div>';
+  else
+    document.getElementById("active").innerHTML = "";
+  if (!showArch.length)
+    document.getElementById("archive").innerHTML = filter === "wait" ? "" :
+      '<div class="empty">Архив пока пуст — итоги появятся после первых дедлайнов.</div>';
+  else
+    block("archive", showArch, "");
 }
 
-function esc(s){
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+/* ---------- вид «Календарь» ---------- */
+var calDate = new Date(); calDate.setDate(1);
+var selDate = null;
+
+function renderCal(){
+  var y = calDate.getFullYear(), m = calDate.getMonth();
+  document.getElementById("cal-label").textContent = MON[m] + " " + y;
+  var grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+  DOW.forEach(function(w){
+    var e = document.createElement("div"); e.className = "dow"; e.textContent = w; grid.appendChild(e);
+  });
+  var shift = (new Date(y, m, 1).getDay() + 6) % 7; /* Пн = 0 */
+  var days = new Date(y, m + 1, 0).getDate();
+  var today = new Date();
+  for (var i = 0; i < shift; i++){
+    var off = document.createElement("div"); off.className = "day off"; grid.appendChild(off);
+  }
+  for (var d = 1; d <= days; d++){
+    (function(dd){
+      var dt = new Date(y, m, dd), k = keyOf(dt);
+      var marks = byDate[k] || [];
+      var cell = document.createElement("button");
+      cell.className = "day";
+      cell.setAttribute("data-date", y + "-" + (m + 1) + "-" + dd);
+      if (marks.length) cell.classList.add("has");
+      if (dt.getFullYear() === today.getFullYear() && dt.getMonth() === today.getMonth() && dt.getDate() === today.getDate())
+        cell.classList.add("today");
+      if (selDate && k === keyOf(selDate)) cell.classList.add("sel");
+      var dot = "";
+      if (marks.length){
+        var st = "wait";
+        marks.forEach(function(p){ if (p.status === "win" || (p.status === "lose" && st !== "lose")) st = p.status; });
+        dot = '<span class="dot ' + st + '"></span>';
+      }
+      cell.innerHTML = '<span class="num">' + dd + "</span>" + dot;
+      cell.addEventListener("click", function(){ selectDay(dt); });
+      grid.appendChild(cell);
+    })(d);
+  }
 }
 
+function selectDay(dt){
+  selDate = dt;
+  renderCal();
+  var marks = byDate[keyOf(dt)] || [];
+  var panel = document.getElementById("day-panel");
+  var lbl = dt.getDate() + " " + MONG[dt.getMonth()] + " " + dt.getFullYear();
+  var y = dt.getFullYear(), m = dt.getMonth();
+  var wrongMonth = (y !== calDate.getFullYear() || m !== calDate.getMonth());
+  var html2 = '<div class="dlbl">Дедлайн: ' + lbl + "</div>";
+  if (!marks.length || wrongMonth){
+    html2 += '<div class="empty">На эту дату прогнозов нет. Выберите день с цветной точкой.</div>';
+  } else {
+    html2 += marks.map(cardHTML).join("");
+  }
+  panel.innerHTML = html2;
+  if (marks.length && !wrongMonth){
+    panel.scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+}
+
+/* открытие поста в Telegram */
+document.addEventListener("click", function(e){
+  var a = e.target.closest ? e.target.closest(".plink") : null;
+  if (!a || a.classList.contains("none")) return;
+  var href = a.getAttribute("href") || "";
+  try {
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink && href.indexOf("https://t.me/") === 0){
+      e.preventDefault();
+      Telegram.WebApp.openTelegramLink(href);
+    }
+  } catch (err) { /* обычная ссылка */ }
+});
+
+/* ---------- переключатели ---------- */
+function setView(v){
+  view = v;
+  document.querySelectorAll(".vbtn").forEach(function(x){ x.classList.toggle("on", x.dataset.v === v); });
+  document.getElementById("filters").style.display = (v === "cal") ? "none" : "flex";
+  document.getElementById("view-list-cards").style.display = (v === "cal") ? "none" : "block";
+  document.getElementById("view-cal").style.display = (v === "cal") ? "block" : "none";
+  try { localStorage.setItem("pv-view", v); } catch (err) {}
+  render(current);
+  if (v === "cal") renderCal();
+}
+document.querySelectorAll(".vbtn").forEach(function(b){
+  b.addEventListener("click", function(){ setView(b.dataset.v); });
+});
 document.querySelectorAll(".fbtn").forEach(function(b){
   b.addEventListener("click", function(){
     document.querySelectorAll(".fbtn").forEach(function(x){ x.classList.remove("on"); });
     b.classList.add("on"); filter = b.dataset.f; render(current);
   });
 });
+document.getElementById("cal-prev").addEventListener("click", function(){
+  calDate.setMonth(calDate.getMonth() - 1); renderCal();
+  var dp = document.getElementById("day-panel");
+  if (dp.innerHTML) { selDate = null; dp.innerHTML = ""; }
+});
+document.getElementById("cal-next").addEventListener("click", function(){
+  calDate.setMonth(calDate.getMonth() + 1); renderCal();
+  var dp = document.getElementById("day-panel");
+  if (dp.innerHTML) { selDate = null; dp.innerHTML = ""; }
+});
 
-var current = DEMO;
+var savedView = "list";
+try { savedView = localStorage.getItem("pv-view") || "list"; } catch (err) {}
+setView(savedView === "cards" || savedView === "cal" ? savedView : "list");
 
-if (SHEET_URL && SHEET_URL !== "ПУСТО"){
+/* ---------- данные ---------- */
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+if (SHEET_URL && SHEET_URL !== "https://docs.google.com/spreadsheets/d/1eUu3ZzK1j6gSpgFYKqGJzqxRfrWI1gjB1gPFrIz8HI0/edit?usp=sharing"){
   fetch(SHEET_URL)
     .then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(function(text){
@@ -211,6 +448,7 @@ if (SHEET_URL && SHEET_URL !== "ПУСТО"){
       current = items;
       document.getElementById("src").textContent = "Данные: Google Таблица";
       render(current);
+      if (view === "cal") renderCal();
     })
     .catch(function(){
       document.getElementById("src").textContent = "Таблица недоступна — показаны примеры";
