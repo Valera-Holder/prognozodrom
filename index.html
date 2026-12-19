@@ -3,255 +3,421 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Календарь прогнозов | @prognozodrom</title>
+<title>Прогнозодром</title>
 <style>
   :root{
-    --bg:#0f1420; --card:#1a2233; --card2:#202b40; --text:#eaf0fa;
-    --muted:#8fa0bd; --accent:#5b9dff; --ok:#3ddc84; --bad:#ff5c6c; --wait:#ffc75b;
-    --line:#2a3854;
+    --bg:#0b1220; --card:#131b2e; --card2:#182242; --line:#24304e;
+    --text:#e8edf7; --muted:#8b98b4; --accent:#4c8dff; --accent2:#2f6fe0;
+    --green:#3fbf7f; --red:#e05656; --yellow:#e0a83f;
   }
   *{box-sizing:border-box; margin:0; padding:0}
-  body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-       padding:16px 14px 40px; max-width:640px; margin:0 auto}
-  .head{display:flex; flex-direction:column; gap:6px; padding:18px 16px; background:linear-gradient(135deg,#1b2b4d,#131a2c);
-        border-radius:16px; border:1px solid var(--line)}
-  .head h1{font-size:19px; letter-spacing:.2px}
-  .head .sub{color:var(--muted); font-size:13px}
-  .score{display:flex; align-items:center; gap:10px; margin-top:6px}
-  .score b{font-size:17px; color:var(--accent)}
-  .bar{flex:1; height:8px; border-radius:6px; background:#2a3854; overflow:hidden}
-  .bar i{display:block; height:100%; background:linear-gradient(90deg,#5b9dff,#3ddc84); border-radius:6px; transition:width .4s}
-  .filters{display:flex; gap:8px; margin:14px 0 12px; flex-wrap:wrap}
-  .fbtn{padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:var(--card);
-        color:var(--muted); font-size:13px; cursor:pointer}
-  .fbtn.on{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600}
-  .sect{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:18px 4px 8px}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 14px; margin-bottom:10px}
-  .card .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
-  .card h2{font-size:15.5px; line-height:1.35; font-weight:600}
-  .tag{flex-shrink:0; font-size:11.5px; padding:4px 9px; border-radius:12px; font-weight:600; white-space:nowrap}
-  .tag.wait{background:rgba(255,199,91,.15); color:var(--wait)}
-  .tag.win{background:rgba(61,220,132,.15); color:var(--ok)}
-  .tag.lose{background:rgba(255,92,108,.15); color:var(--bad)}
-  .meta{display:flex; gap:14px; margin-top:9px; font-size:13px; color:var(--muted); flex-wrap:wrap}
-  .meta b{color:var(--text); font-weight:600}
-  .note{margin-top:9px; font-size:13px; line-height:1.45; color:#c6d3ea; border-left:3px solid var(--line); padding-left:10px}
-  .empty{color:var(--muted); font-size:13.5px; padding:14px; text-align:center; border:1px dashed var(--line); border-radius:12px}
-  .foot{margin-top:22px; text-align:center; font-size:13.5px}
-  .foot a{color:var(--accent); text-decoration:none; display:inline-block; margin:4px 10px}
-  .src{color:#5c6c8c; font-size:11.5px; text-align:center; margin-top:14px}
-  .toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--card2);
-         border:1px solid var(--line); color:var(--muted); font-size:12.5px; padding:8px 14px; border-radius:20px;
-         opacity:0; transition:opacity .4s; pointer-events:none}
-  .toast.show{opacity:1}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    padding:16px; max-width:640px; margin:0 auto;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+  h1{font-size:22px; margin-bottom:4px}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:16px}
 
-  /* === Замок: только внутри Telegram === */
-  #lock{display:none; min-height:72vh; flex-direction:column; align-items:center;
-        justify-content:center; text-align:center; gap:16px; padding:40px 24px}
-  #lock svg{width:64px; height:64px}
-  #lock h2{font-size:20px}
-  #lock p{color:var(--muted); font-size:14px; max-width:340px; line-height:1.5}
-  #lock a.tg{display:inline-block; margin-top:4px; padding:12px 22px; border-radius:12px;
-        background:linear-gradient(90deg,#5b9dff,#3ddc84); color:#0b1220; font-weight:700;
-        text-decoration:none; font-size:15px}
-  body.locked > :not(#lock){display:none!important}
-  body.locked #lock{display:flex}
+  /* экраны блокировки */
+  .screen{padding:40px 8px; text-align:center}
+  .screen .icon{font-size:44px; margin-bottom:14px}
+  .screen h2{font-size:19px; margin-bottom:10px}
+  .screen p{color:var(--muted); font-size:14px; line-height:1.5; margin-bottom:8px}
+  .btn{
+    display:inline-block; margin:10px 4px 0; padding:11px 18px; border-radius:10px;
+    background:var(--accent2); color:#fff; text-decoration:none; font-size:14px; font-weight:600;
+    border:none; cursor:pointer; font-family:inherit;
+  }
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--muted)}
+
+  /* шапка приложения */
+  .head{background:linear-gradient(180deg,#16213c,#101830); border:1px solid var(--line);
+    border-radius:14px; padding:16px; margin-bottom:12px}
+  .acc-label{font-size:11px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin-bottom:6px}
+  .acc-value{font-size:18px; font-weight:700; color:var(--accent); margin-bottom:8px}
+  .bar{height:6px; border-radius:3px; background:#0d1526; overflow:hidden}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); border-radius:3px}
+
+  /* вкладки и фильтры */
+  .tabs{display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap}
+  .tab{padding:9px 14px; border-radius:9px; border:1px solid var(--line);
+    background:var(--card); color:var(--muted); font-size:13px; cursor:pointer; font-family:inherit}
+  .tab.on{background:var(--accent2); border-color:var(--accent2); color:#fff; font-weight:600}
+  .filters{display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap}
+  .chip{padding:6px 12px; border-radius:16px; border:1px solid var(--line);
+    background:transparent; color:var(--muted); font-size:12px; cursor:pointer; font-family:inherit}
+  .chip.on{border-color:var(--accent); color:var(--accent)}
+
+  /* записи */
+  .item{background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:14px; margin-bottom:10px}
+  .item h3{font-size:15px; line-height:1.35; margin-bottom:8px}
+  .meta{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px}
+  .tag{font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--line); color:var(--muted)}
+  .tag.p{color:var(--accent); border-color:#2b4d86}
+  .tag.d{color:var(--yellow); border-color:#6b551f}
+  .tag.w{color:#0d2a1c; background:var(--green); border-color:var(--green); font-weight:600}
+  .tag.l{color:#fff; background:var(--red); border-color:var(--red); font-weight:600}
+  .tag.wt{color:var(--yellow); border-color:#6b551f; font-weight:600}
+  .note{border-left:3px solid var(--line); padding:4px 10px; color:var(--muted);
+    font-size:13px; line-height:1.45; margin-bottom:10px}
+  .result-line{color:var(--green); font-size:13px; margin-bottom:10px}
+  .open{
+    display:inline-block; padding:9px 16px; border-radius:9px; background:var(--accent2);
+    color:#fff; text-decoration:none; font-size:13px; font-weight:600
+  }
+  .nolink{color:var(--muted); font-size:12px; font-style:italic}
+
+  /* календарь */
+  .cal{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px}
+  .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .cal-title{font-weight:600; font-size:15px}
+  .nav{width:34px; height:34px; border-radius:9px; border:1px solid var(--line);
+    background:transparent; color:var(--muted); font-size:15px; cursor:pointer}
+  .grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+  .dow{text-align:center; color:var(--muted); font-size:11px; padding:6px 0}
+  .day{position:relative; text-align:center; padding:10px 0; border-radius:9px; font-size:13px; color:var(--text)}
+  .day.dim{color:#42506e}
+  .day.has{background:var(--card2); cursor:pointer}
+  .day.sel{outline:2px solid var(--accent)}
+  .dot{position:absolute; bottom:4px; left:50%; transform:translateX(-50%);
+    width:5px; height:5px; border-radius:50%}
+  .dot.w{background:var(--green)} .dot.l{background:var(--red)} .dot.wt{background:var(--yellow)}
+  .day-info{margin-top:12px}
+
+  .foot{text-align:center; color:var(--muted); font-size:12px; margin-top:16px; line-height:1.6}
+  .foot a{color:var(--accent); text-decoration:none}
+  .err-box{text-align:center; color:var(--muted); padding:30px 10px; font-size:14px}
 </style>
 </head>
 <body>
 
-<div class="head">
-  <h1>Календарь прогнозов</h1>
-  <div class="sub">@prognozodrom — прогнозы и их итоги</div>
-  <div class="score"><span>Точность канала:</span><b id="score">—</b><div class="bar"><i id="bar" style="width:0%"></i></div></div>
+<!-- Экран: открыт не в Telegram -->
+<div id="lock" class="screen" hidden>
+  <div class="icon">&#128274;</div>
+  <h2>Эта страница открывается только внутри Telegram</h2>
+  <p>Календарь прогнозов доступен подписчикам канала через Telegram.</p>
+  <a class="btn" href="https://t.me/prognozodrom">Открыть в Telegram</a>
 </div>
 
-<div class="filters">
-  <button class="fbtn on" data-f="all">Все</button>
-  <button class="fbtn" data-f="wait">Ожидаются</button>
-  <button class="fbtn" data-f="win">Сбылись</button>
-  <button class="fbtn" data-f="lose">Не сбылись</button>
+<!-- Экран: не подписан на канал -->
+<div id="sub" class="screen" hidden>
+  <div class="icon">&#128274;</div>
+  <h2>Календарь доступен подписчикам</h2>
+  <p>Подпишитесь на канал <b>@prognozodrom</b> — и календарь прогнозов откроется.</p>
+  <a class="btn" href="https://t.me/prognozodrom">Подписаться на канал</a><br>
+  <button class="btn ghost" onclick="load()">Я подписался — проверить</button>
 </div>
 
-<div id="active-sect" class="sect">Ожидаются</div>
-<div id="active"></div>
-<div id="arch-sect" class="sect" style="display:none">Архив</div>
-<div id="archive"></div>
-
-<div class="foot">
-  <a href="https://t.me/prognozodrom" target="_blank">→ Канал @prognozodrom</a>
-  <a href="https://t.me/prognozodromchat" target="_blank">→ Чат прогнозов</a>
-</div>
-<div class="src" id="src"></div>
-<div class="toast" id="toast"></div>
-
-<div id="lock">
-  <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2.5" fill="#5b9dff"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="#5b9dff" stroke-width="2" fill="none"/><circle cx="12" cy="15" r="1.6" fill="#0f1420"/></svg>
-  <h2>Календарь прогнозов</h2>
-  <p>Эта страница открывается только внутри Telegram. Подпишитесь на канал и откройте календарь по кнопке в чате с ботом или из поста канала.</p>
-  <a class="tg" href="https://t.me/prognozodrom" target="_blank">Подписаться на @prognozodrom</a>
+<!-- Экран: ошибка -->
+<div id="err" class="screen" hidden>
+  <div class="icon">&#9888;&#65039;</div>
+  <h2>Не удалось проверить подписку</h2>
+  <p id="errText">Попробуйте ещё раз через минуту.</p>
+  <button class="btn" onclick="load()">Повторить</button>
 </div>
 
+<!-- Приложение -->
+<div id="app" hidden>
+  <div class="head">
+    <h1>Прогнозодром</h1>
+    <div class="sub">Календарь прогнозов канала &middot; открытая статистика</div>
+    <div class="acc-label">Точность канала</div>
+    <div class="acc-value" id="accText">…</div>
+    <div class="bar"><i id="accBar" style="width:0%"></i></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-view="list" onclick="setView('list')">&#9776; Список</button>
+    <button class="tab" data-view="cards" onclick="setView('cards')">&#8862; Карточки</button>
+    <button class="tab" data-view="cal" onclick="setView('cal')">&#128197; Календарь</button>
+  </div>
+  <div class="filters">
+    <button class="chip on" data-f="all" onclick="setFilter('all')">Все</button>
+    <button class="chip" data-f="wait" onclick="setFilter('wait')">Ожидаются</button>
+    <button class="chip" data-f="win" onclick="setFilter('win')">Сбылись</button>
+    <button class="chip" data-f="lose" onclick="setFilter('lose')">Не сбылись</button>
+  </div>
+
+  <div id="content"></div>
+
+  <div class="foot">
+    &rarr; Канал <a href="https://t.me/prognozodrom" target="_blank">@prognozodrom</a><br>
+    Данные обновляются автоматически из таблицы прогнозов
+  </div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-/* Замок: если страница открыта не внутри Telegram — показываем заглушку */
-(function(){
-  var tg = window.Telegram && window.Telegram.WebApp;
-  if (!(tg && tg.initData)) {
-    document.body.classList.add("locked");
-    return;
+const API_URL  = "__API_URL__";   // сюда встанет адрес Cloudflare Worker
+const CHANNEL  = "prognozodrom";
+const CH_URL   = "https://t.me/" + CHANNEL;
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+const el = {
+  lock: document.getElementById("lock"),
+  sub:  document.getElementById("sub"),
+  err:  document.getElementById("err"),
+  app:  document.getElementById("app")
+};
+function show(which){ for (const k in el) el[k].hidden = (k !== which); }
+
+let ROWS = [], view = "list", filter = "all", calDate = new Date(), selDay = null;
+
+/* ---------- загрузка данных ---------- */
+async function load(){
+  if (!tg || !tg.initData) return show("lock");
+  if (!API_URL || API_URL === "__API_URL__") return show("lock");
+  show("err");
+  document.getElementById("errText").textContent = "Проверяем подписку…";
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      ROWS = parseSheet(d.csv);
+      if (!ROWS.length) {
+        document.getElementById("errText").textContent = "Таблица пока пуста или недоступна.";
+        return;
+      }
+      show("app"); render();
+    } else if (d.reason === "not_subscribed") {
+      show("sub");
+    } else if (d.reason === "expired") {
+      show("lock"); /* устаревшая сессия: переоткройте мини-приложение */
+    } else {
+      document.getElementById("errText").textContent = "Сервис проверки недоступен. Попробуйте ещё раз.";
+      show("err");
+    }
+  } catch (e) {
+    document.getElementById("errText").textContent = "Сеть недоступна. Проверьте подключение.";
+    show("err");
   }
-  try { tg.expand(); } catch(e){}
-})();
-</script>
-
-<script>
-/* ================================================================
-   КАК ПОДКЛЮЧИТЬ GOOGLE ТАБЛИЦУ (займёт 5 минут):
-
-   1. Импортируйте файл prognozy.csv в Google Таблицы
-      (Файл -> Импорт -> Загрузить). Или создайте таблицу с колонками:
-      title | deadline | prob | status | note
-   2. Заполните строки. status может быть только:
-      wait — ожидается, win — сбылся, lose — не сбылся.
-   3. Файл -> Совместный доступ -> «Все, у кого есть ссылка» — читатель.
-   4. Файл -> Поделиться -> Опубликовать в интернете ->
-      выберите лист, формат CSV, нажмите «Опубликовать».
-   5. Скопируйте полученную ссылку и вставьте её ниже
-      в переменную SHEET_URL (вместо слова ПУСТО).
-   6. Сохраните файл и залейте на GitHub Pages / Netlify.
-
-   После этого прогнозы меняются ТОЛЬКО в таблице —
-   страница подхватит их сама при открытии.
-   ================================================================ */
-var SHEET_URL = "https://docs.google.com/spreadsheets/d/1eUu3ZzK1j6gSpgFYKqGJzqxRfrWI1gjB1gPFrIz8HI0/gviz/tq?tqx=out:csv";
-
-/* Демо-данные: показываются, пока SHEET_URL не задан
-   или таблица недоступна. Их можно не трогать. */
-var DEMO = [
-  {title:"Медь уйдёт ниже $11 000 за тонну до 24 декабря", deadline:"24.12.2026", prob:"35%", status:"wait", note:"Рынок спокоен, без паники на новостях."},
-  {title:"Карлсен возьмёт 10-й титул чемпиона мира по блицу", deadline:"30.12.2026", prob:"65%", status:"wait", note:"Главный фаворит чемпионата мира в Стамбуле."},
-  {title:"TENET обойдёт Haval по продажам за декабрь", deadline:"31.12.2026", prob:"60%", status:"wait", note:"Разрыв в ноябре — 1 699 машин, темпы роста за TENET."},
-  {title:"Neuralink выпустит имплант Blindsight до 10 января", deadline:"10.01.2027", prob:"15%", status:"wait", note:"Испытаний на людях пока нет; следим за аккаунтом Маска."}
-];
-
-var LABEL = {wait:"Ожидается", win:"Сбылся", lose:"Не сбылся"};
-var ORDER = {wait:0, win:1, lose:2};
-var filter = "all";
-
-function toast(msg){
-  var t = document.getElementById("toast");
-  t.textContent = msg; t.classList.add("show");
-  setTimeout(function(){ t.classList.remove("show"); }, 3500);
 }
 
-/* Простой CSV-парсер (справляется с кавычками) */
+/* ---------- разбор CSV ---------- */
 function parseCSV(text){
-  var rows = [], row = [], cur = "", inQ = false;
-  for (var i = 0; i < text.length; i++){
-    var c = text[i];
-    if (inQ){
-      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else inQ = false; }
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; }
       else cur += c;
     } else {
-      if (c === '"') inQ = true;
-      else if (c === ","){ row.push(cur); cur = ""; }
-      else if (c === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
-      else if (c === "\r"){ /* пропускаем */ }
-      else cur += c;
+      if (c === '"') q = true;
+      else if (c === "," || c === ";"){ row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r"){
+        if (c === "\r" && text[i+1] === "\n") i++;
+        row.push(cur); cur = "";
+        if (row.some(v => v.trim() !== "")) rows.push(row);
+        row = [];
+      } else cur += c;
     }
   }
-  if (cur.length || row.length){ row.push(cur); rows.push(row); }
-  return rows.filter(function(r){ return r.some(function(x){ return x.trim() !== ""; }); });
+  row.push(cur);
+  if (row.some(v => v.trim() !== "")) rows.push(row);
+  return rows;
 }
 
-function normStatus(s){
-  s = (s || "").trim().toLowerCase();
-  if (s === "win" || s === "сбылся") return "win";
-  if (s === "lose" || s === "не сбылся") return "lose";
+const MAP = {
+  title:    ["прогноз","заголовок","название","title","тема"],
+  prob:     ["вероятность","probability","prob","шанс"],
+  deadline: ["дедлайн","срок","deadline","дата"],
+  status:   ["статус","status"],
+  text:     ["текст","описание","комментарий","text","details"],
+  link:     ["ссылка","link","пост","url"],
+  result:   ["результат","result","итог"]
+};
+function norm(v){ return (v||"").toString().trim().toLowerCase(); }
+
+function parseSheet(csv){
+  const rows = parseCSV(csv);
+  if (!rows.length) return [];
+  const header = rows[0].map(norm);
+  const col = {};
+  for (const key in MAP){
+    const idx = header.findIndex(h => MAP[key].includes(h));
+    col[key] = idx;
+  }
+  const noHeader = Object.values(col).every(i => i < 0);
+  if (noHeader) col = {title:0, prob:1, deadline:2, status:3, text:4, link:5, result:6};
+  const out = [];
+  for (let i = 1; i < rows.length; i++){
+    const r = rows[i];
+    const g = k => col[k] >= 0 && col[k] < r.length ? (r[col[k]]||"").trim() : "";
+    const t = g("title");
+    if (!t) continue;
+    out.push({
+      title: t,
+      prob: parseInt((g("prob").match(/\d+/)||["0"])[0], 10) || 0,
+      deadline: parseDate(g("deadline")),
+      status: statusNorm(g("status")),
+      text: g("text"),
+      link: g("link"),
+      result: g("result")
+    });
+  }
+  return out.sort((a,b) => (a.deadline||0) - (b.deadline||0));
+}
+
+function statusNorm(v){
+  const s = norm(v);
+  if (!s) return "wait";
+  if (s.includes("не сбыл") || s.includes("lose") || s === "2") return "lose";
+  if (s.includes("сбыл") || s.includes("win") || s === "1") return "win";
   return "wait";
 }
-
-function normalize(rows){
-  if (!rows.length) return [];
-  /* если первая строка — заголовки, пропускаем её */
-  var head = rows[0].join("|").toLowerCase();
-  var data = (head.indexOf("title") !== -1 || head.indexOf("заголовок") !== -1) ? rows.slice(1) : rows;
-  return data.map(function(r){
-    return { title:(r[0]||"").trim(), deadline:(r[1]||"").trim(), prob:(r[2]||"").trim(),
-             status:normStatus(r[3]), note:(r[4]||"").trim() };
-  }).filter(function(x){ return x.title; });
+function parseDate(s){
+  s = (s||"").trim();
+  let m = s.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{2,4})$/);
+  if (m){ const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2]-1, m[1]).getTime(); }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(+m[1], m[2]-1, m[3]).getTime();
+  const mons = ["январ","феврал","март","апрел","май","мая","июн","июл","август","сентябр","октябр","ноябр","декабр"];
+  m = s.toLowerCase().match(/(\d{1,2})\s+([а-яё]+)\s+(\d{4})/);
+  if (m){
+    const mi = mons.findIndex(x => m[2].startsWith(x));
+    if (mi >= 0) return new Date(+m[3], mi, +m[1]).getTime();
+  }
+  return null;
 }
 
-function render(items){
-  var act = [], arch = [];
-  items.forEach(function(p){ (p.status === "wait" ? act : arch).push(p); });
-  act.sort(function(a,b){ return (a.deadline > b.deadline) ? 1 : (a.deadline < b.deadline ? -1 : 0); });
-  arch.sort(function(a,b){ return (a.deadline < b.deadline) ? 1 : (a.deadline > b.deadline ? -1 : 0); });
+/* ---------- интерфейс ---------- */
+function esc(s){ return (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-  var wins = arch.filter(function(p){ return p.status === "win"; }).length;
-  var el = document.getElementById("score");
-  var bar = document.getElementById("bar");
-  if (arch.length){
-    el.textContent = wins + " из " + arch.length;
-    bar.style.width = Math.round(wins / arch.length * 100) + "%";
+const STATUS_LABEL = {wait:"Ожидается", win:"Сбылся", lose:"Не сбылся"};
+const STATUS_TAG   = {wait:"tag wt", win:"tag w", lose:"tag l"};
+
+function render(){
+  renderAcc();
+  if (view === "list") renderList();
+  else if (view === "cards") renderCards();
+  else renderCalendar();
+}
+
+function filtered(){
+  return ROWS.filter(r => filter === "all" || r.status === filter);
+}
+
+function renderAcc(){
+  const closed = ROWS.filter(r => r.status !== "wait");
+  const wins = closed.filter(r => r.status === "win").length;
+  const el1 = document.getElementById("accText");
+  const el2 = document.getElementById("accBar");
+  if (!closed.length){
+    el1.textContent = "Пока нет завершённых прогнозов";
+    el2.style.width = "0%";
   } else {
-    el.textContent = "скоро узнаем";
-    bar.style.width = "0%";
+    const p = Math.round(wins / closed.length * 100);
+    el1.textContent = p + "% (" + wins + " из " + closed.length + ")";
+    el2.style.width = p + "%";
+  }
+}
+
+function itemHTML(r, big){
+  let h = "<h3>" + esc(r.title) + "</h3>";
+  h += '<div class="meta">'
+    + '<span class="tag p">Вероятность: ' + r.prob + '%</span>'
+    + (r.deadline ? '<span class="tag d">Дедлайн: ' + fmtDate(r.deadline) + '</span>' : "")
+    + '<span class="' + STATUS_TAG[r.status] + '">' + STATUS_LABEL[r.status] + '</span>'
+    + "</div>";
+  if (big && r.text) h += '<div class="note">' + esc(r.text) + "</div>";
+  if (big && r.result && r.status !== "wait") h += '<div class="result-line">Итог: ' + esc(r.result) + "</div>";
+  if (!big && r.text) h += '<div class="note">' + esc(r.text.length > 120 ? r.text.slice(0,117) + "…" : r.text) + "</div>";
+  if (r.link) h += '<a class="open" href="' + esc(r.link) + '" target="_blank">Открыть пост &rarr;</a>';
+  else h += '<span class="nolink">Добавьте ссылку на пост в колонку link</span>';
+  return '<div class="item">' + h + "</div>";
+}
+
+function renderList(){
+  const list = filtered();
+  document.getElementById("content").innerHTML =
+    list.length ? list.map(r => itemHTML(r, false)).join("")
+    : '<div class="err-box">По этому фильтру пока ничего нет</div>';
+}
+
+function renderCards(){
+  const list = filtered();
+  document.getElementById("content").innerHTML =
+    list.length ? list.map(r => itemHTML(r, true)).join("")
+    : '<div class="err-box">По этому фильтру пока ничего нет</div>';
+}
+
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+function fmtDate(t){
+  const d = new Date(t);
+  return d.getDate() + " " + ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"][d.getMonth()] + " " + d.getFullYear();
+}
+
+function renderCalendar(){
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  const first = new Date(y, m, 1);
+  const shift = (first.getDay() + 6) % 7; /* понедельник = 0 */
+  const days = new Date(y, m+1, 0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  const byDay = {};
+  for (const r of ROWS){
+    if (!r.deadline) continue;
+    const d = new Date(r.deadline);
+    if (d.getFullYear() === y && d.getMonth() === m){
+      (byDay[d.getDate()] = byDay[d.getDate()] || []).push(r);
+    }
   }
 
-  function html(p){
-    return '<div class="card">' +
-      '<div class="top"><h2>' + esc(p.title) + '</h2>' +
-      '<span class="tag ' + p.status + '">' + LABEL[p.status] + '</span></div>' +
-      '<div class="meta"><span>Срок: <b>' + esc(p.deadline || "—") + '</b></span>' +
-      '<span>Вероятность: <b>' + esc(p.prob || "—") + '</b></span></div>' +
-      (p.note ? '<div class="note">' + esc(p.note) + '</div>' : "") +
-      '</div>';
+  let h = '<div class="cal"><div class="cal-head">'
+    + '<button class="nav" onclick="calShift(-1)">&#8249;</button>'
+    + '<div class="cal-title">' + MONTHS[m] + " " + y + '</div>'
+    + '<button class="nav" onclick="calShift(1)">&#8250;</button></div>'
+    + '<div class="grid">';
+  for (const dd of ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]) h += '<div class="dow">' + dd + "</div>";
+  for (let i = 0; i < shift; i++) h += "<div></div>";
+  for (let d = 1; d <= days; d++){
+    const has = byDay[d];
+    let cls = "day";
+    if (!has) cls += " dim";
+    if (has) cls += " has";
+    if (selDay && selDay.y === y && selDay.m === m && selDay.d === d) cls += " sel";
+    const now = new Date(y, m, d);
+    if (now.getTime() === today.getTime()) cls += " sel";
+    h += '<div class="' + cls + '" onclick="pickDay(' + y + "," + m + "," + d + ')">' + d
+      + (has ? '<span class="dot ' + (has[0].status === "win" ? "w" : has[0].status === "lose" ? "l" : "wt") + '"></span>' : "")
+      + "</div>";
   }
+  h += "</div>";
 
-  var showAct = filter === "all" || filter === "wait" ? act : [];
-  var showArch = filter === "all" ? arch : arch.filter(function(p){ return p.status === filter; });
+  if (selDay && selDay.y === y && selDay.m === m && selDay.d === d0()){
+    h += '<div class="day-info">' + byDay[selDay.d].map(r => itemHTML(r, true)).join("") + "</div>";
+  } else {
+    const upcoming = ROWS.filter(r => r.deadline && r.deadline >= today.getTime()).sort((a,b)=>a.deadline-b.deadline);
+    if (upcoming.length) h += '<div class="day-info"><div class="err-box">Ближайший дедлайн: ' + fmtDate(upcoming[0].deadline) + '</div>' + itemHTML(upcoming[0], false) + "</div>";
+  }
+  h += "</div>";
+  document.getElementById("content").innerHTML = h;
+}
+function d0(){ return selDay ? selDay.d : -1; }
+function calShift(n){ calDate = new Date(calDate.getFullYear(), calDate.getMonth()+n, 1); selDay = null; renderCalendar(); }
+function pickDay(y, m, d){ selDay = {y, m, d}; renderCalendar(); }
 
-  document.getElementById("active-sect").style.display = (showAct.length || filter === "wait") ? "block" : "none";
-  document.getElementById("arch-sect").style.display = showArch.length ? "block" : (filter === "all" ? "none" : "block");
-  document.getElementById("active").innerHTML = showAct.length ? showAct.map(html).join("") :
-      (filter !== "wait" ? "" : '<div class="empty">Открытых прогнозов нет — загляните в архив!</div>');
-  document.getElementById("archive").innerHTML = showArch.length ? showArch.map(html).join("") :
-      (filter === "wait" ? "" : '<div class="empty">Архив пока пуст — итоги появятся после первых дедлайнов.</div>');
+function setView(v){
+  view = v; selDay = null;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
+  render();
+}
+function setFilter(f){
+  filter = f;
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.f === f));
+  render();
 }
 
-function esc(s){
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
-
-document.querySelectorAll(".fbtn").forEach(function(b){
-  b.addEventListener("click", function(){
-    document.querySelectorAll(".fbtn").forEach(function(x){ x.classList.remove("on"); });
-    b.classList.add("on"); filter = b.dataset.f; render(current);
-  });
-});
-
-var current = DEMO;
-
-if (SHEET_URL && SHEET_URL !== "ПУСТО"){
-  fetch(SHEET_URL)
-    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function(text){
-      var items = normalize(parseCSV(text));
-      if (!items.length) throw new Error("empty");
-      current = items;
-      document.getElementById("src").textContent = "Данные: Google Таблица";
-      render(current);
-    })
-    .catch(function(){
-      document.getElementById("src").textContent = "Таблица недоступна — показаны примеры";
-      toast("Не удалось загрузить таблицу. Проверьте ссылку SHEET_URL");
-      render(current);
-    });
-} else {
-  document.getElementById("src").textContent = "Сейчас показаны примеры. Подключите таблицу (SHEET_URL в коде)";
-  render(current);
-}
+load();
 </script>
 </body>
 </html>
