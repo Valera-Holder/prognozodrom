@@ -73,6 +73,16 @@
   .subbtn{margin-top:14px;display:inline-block;background:linear-gradient(90deg,#4c8dff,#2ea86a);
     color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-size:15px;font-weight:600}
   .errbox{margin-top:20vh;text-align:center;color:var(--muted);padding:20px}
+  .vote{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .voteq{font-size:13px;color:var(--muted);margin:0 0 8px}
+  .votebtns{display:flex;gap:8px;flex-wrap:wrap}
+  .votebtns button{background:#182234;border:1px solid var(--line);color:var(--text);
+    padding:7px 14px;border-radius:9px;font-size:13px;cursor:pointer;transition:border-color .2s,background .2s}
+  .votebtns button:hover{border-color:#33507a}
+  .votebtns button.on{border-color:var(--accent);background:#1c2a42}
+  .votebtns button:disabled{opacity:.6;cursor:default}
+  .voteres{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .voteres b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -133,6 +143,7 @@ function showErr(msg){
 
 /* ===== Данные и утилиты ===== */
 var RAW = [], VIEW = "list", FILTER = "all", STREAK = null;
+var VOTES = {}, MINE = {}, voteBusy = {};
 
 function daysWord(n){
   var d = n % 100; if (d >= 11 && d <= 14) return "дней";
@@ -140,6 +151,21 @@ function daysWord(n){
   if (d === 1) return "день";
   if (d >= 2 && d <= 4) return "дня";
   return "дней";
+}
+function votesWord(n){
+  var d = n % 100; if (d >= 11 && d <= 14) return "голосов";
+  d = n % 10;
+  if (d === 1) return "голос";
+  if (d >= 2 && d <= 4) return "голоса";
+  return "голосов";
+}
+
+/* Стабильный короткий id прогноза по его названию */
+function hashId(s){
+  var h = 5381, i;
+  s = (s || "").toString();
+  for (i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff; }
+  return "p" + h.toString(36);
 }
 
 function csvParse(text){
@@ -206,7 +232,7 @@ function buildItems(rows){
   var iD = col(["deadline","дедлайн","срок"]);
   var iS = col(["status","статус"]);
   var iL = col(["link","ссылк"]);
-  var iC = col(["comment","комментар","итог"]);
+  var iC = col(["comment","комментар","итог","note","примечан"]);
   var iC2 = col(["итог2","result"]);
   var out = [], r, i;
   for (i = 1; i < rows.length; i++){
@@ -235,6 +261,36 @@ function badge(st){
 }
 function dot(st){ return '<span class="dot ' + st + '"></span>'; }
 
+/* Прогноз открыт для голосования: статус «ожидается» и дедлайн не прошёл */
+function canVote(it){
+  if (it.status !== "wait") return false;
+  if (!it.date) return true;
+  var t = new Date(); t.setHours(0,0,0,0);
+  return it.date >= t;
+}
+
+function voteBlockHTML(it){
+  var id = hashId(it.title);
+  var t = VOTES[id] || { yes: 0, no: 0 };
+  var mine = MINE[id] || "";
+  var total = (t.yes || 0) + (t.no || 0);
+  var html = '<div class="vote"><p class="voteq">А ты как думаешь — сбудется?</p><div class="votebtns">';
+  html += '<button data-vote="yes" data-id="' + id + '"' + (mine === "yes" ? ' class="on"' : "") + '>\u2705 Сбудется' +
+          (total ? " · " + Math.round((t.yes || 0) / total * 100) + "%" : "") + "</button>";
+  html += '<button data-vote="no" data-id="' + id + '"' + (mine === "no" ? ' class="on"' : "") + '>\u274C Не сбудется' +
+          (total ? " · " + Math.round((t.no || 0) / total * 100) + "%" : "") + "</button>";
+  html += "</div>";
+  if (total) {
+    html += '<p class="voteres">Голосов: <b>' + total + "</b> " + votesWord(total);
+    if (mine) html += " · Твой голос: <b>" + (mine === "yes" ? "Сбудется" : "Не сбудется") + "</b>";
+    html += "</p>";
+  } else {
+    html += '<p class="voteres">Пока никто не голосовал — будь первым!</p>';
+  }
+  html += "</div>";
+  return html;
+}
+
 function cardHTML(it, withBtn){
   var tags = "";
   if (it.prob)  tags += '<span class="tag">Вероятность: <b>' + esc(it.prob) + "</b></span>";
@@ -243,8 +299,35 @@ function cardHTML(it, withBtn){
   var c = it.comment ? esc(it.comment) : "";
   if (it.result) c = (c ? c + " " : "") + "Итог: " + esc(it.result);
   var btn = (withBtn && it.link) ? '<a class="openbtn" href="' + esc(it.link) + '">Открыть пост &#8594;</a>' : "";
+  var vote = canVote(it) ? voteBlockHTML(it) : "";
   return '<div class="card"><h3>' + esc(it.title) + '</h3><div class="tags">' + tags + "</div>" +
-         (c ? '<p class="comment">' + c + "</p>" : "") + btn + "</div>";
+         (c ? '<p class="comment">' + c + "</p>" : "") + vote + btn + "</div>";
+}
+
+/* Голосование */
+function castVote(id, vote){
+  if (voteBusy[id]) return;
+  voteBusy[id] = true;
+  app.querySelectorAll('[data-vote][data-id="' + id + '"]').forEach(function(b){ b.disabled = true; });
+  waitInitData(2000).then(function(initData){
+    if (!initData){ voteBusy[id] = false; return; }
+    fetch(API_URL + "vote", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ initData: initData, id: id, vote: vote })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (j && j.ok){
+        VOTES[id] = j.tally || { yes: 0, no: 0 };
+        MINE[id] = j.mine || "";
+        if (j.streak) STREAK = { ok: true, streak: j.streak };
+      }
+      voteBusy[id] = false;
+      render();
+    })
+    .catch(function(){ voteBusy[id] = false; });
+  });
 }
 
 /* Точность */
@@ -323,6 +406,9 @@ function render(){
       if (panel && calSel !== null) panel.scrollIntoView({ behavior:"smooth", block:"nearest" });
     };
   });
+  app.querySelectorAll("[data-vote]").forEach(function(b){
+    b.onclick = function(){ castVote(b.getAttribute("data-id"), b.getAttribute("data-vote")); };
+  });
 }
 
 var calY, calM, calSel;
@@ -399,6 +485,8 @@ function load(){
       var items = buildItems(csvParse(j.csv || ""));
       RAW = items;
       render();
+
+      /* Стрик: отмечаем сегодняшний визит */
       fetch(API_URL + "streak", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
@@ -409,6 +497,31 @@ function load(){
         if (s && s.ok) { STREAK = s; render(); }
       })
       .catch(function(){});
+
+      /* Итоги голосования по открытым прогнозам */
+      var ids = [];
+      RAW.forEach(function(it){
+        if (canVote(it)){
+          var id = hashId(it.title);
+          if (ids.indexOf(id) < 0) ids.push(id);
+        }
+      });
+      if (ids.length) {
+        fetch(API_URL + "votes", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ initData: initData, ids: ids })
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (j && j.ok){
+            VOTES = j.votes || {};
+            MINE = j.mine || {};
+            render();
+          }
+        })
+        .catch(function(){});
+      }
     })
     .catch(function(){ showErr("Сервер недоступен или вернул неожиданный ответ."); });
   });
