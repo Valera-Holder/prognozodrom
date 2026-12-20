@@ -24,6 +24,10 @@
   .accbar{flex:1;height:6px;border-radius:3px;background:#20304a;overflow:hidden}
   .accfill{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
   .streak{margin-top:12px;font-size:15px;color:var(--text)}
+  .streak .up{color:#5fd39a;font-weight:700;margin-left:4px}
+  .streak.grow{animation:pulse .9s ease}
+  @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+  .streak-note{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
   .switch{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
   .switch button{background:#182234;border:1px solid var(--line);color:var(--text);
     padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
@@ -158,6 +162,16 @@ function votesWord(n){
   if (d === 1) return "голос";
   if (d >= 2 && d <= 4) return "голоса";
   return "голосов";
+}
+
+/* Сохраняем ответ сервера о серии и ловим момент роста */
+function applyStreak(s){
+  if (!s || !s.ok) return;
+  var prev = 0;
+  try { prev = parseInt(localStorage.getItem("prog_streak") || "0", 10) || 0; } catch(e){}
+  if (s.streak > prev) s.justIncreased = true;
+  try { localStorage.setItem("prog_streak", String(s.streak)); } catch(e){}
+  STREAK = s;
 }
 
 /* Стабильный короткий id прогноза по его названию */
@@ -321,7 +335,7 @@ function castVote(id, vote){
       if (j && j.ok){
         VOTES[id] = j.tally || { yes: 0, no: 0 };
         MINE[id] = j.mine || "";
-        if (j.streak) STREAK = { ok: true, streak: j.streak };
+        applyStreak({ ok: true, streak: j.streak });
       }
       voteBusy[id] = false;
       render();
@@ -355,8 +369,13 @@ function render(){
   var accFill = acc === null ? 0 : acc;
 
   var streakHTML = "";
-  if (STREAK && STREAK.ok && STREAK.streak > 0) {
-    streakHTML = '<div class="streak">🔥 Твоя серия: <b>' + STREAK.streak + "</b> " + daysWord(STREAK.streak) + " подряд</div>";
+  if (STREAK && STREAK.ok) {
+    if (STREAK.streak > 0) {
+      streakHTML = '<div class="streak' + (STREAK.justIncreased ? " grow" : "") + '">🔥 Твоя серия: <b>' +
+        STREAK.streak + "</b> " + daysWord(STREAK.streak) + " подряд" +
+        (STREAK.justIncreased ? '<span class="up">+1!</span>' : "") + "</div>";
+    }
+    streakHTML += '<div class="streak-note">Серия растёт, когда ты заходишь и голосуешь каждый день — или угадываешь слово дня. Пропустил день — начнётся заново.</div>';
   }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
@@ -494,7 +513,7 @@ function load(){
       })
       .then(function(r){ return r.json(); })
       .then(function(s){
-        if (s && s.ok) { STREAK = s; render(); }
+        if (s && s.ok) { applyStreak(s); render(); }
       })
       .catch(function(){});
 
