@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Прогнозодром — календарь прогнозов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0d1420; --panel:#131a26; --panel2:#0f1622; --line:#1e2a3d;
+    --text:#e8eef7; --muted:#8fa1b8; --accent:#4c8dff; --accent2:#3b76e0;
+    --win:#2ea86a; --lose:#e05252; --wait:#c9a227;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+       -webkit-text-size-adjust:100%;}
+  .wrap{max-width:880px;margin:0 auto;padding:16px 14px 40px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:16px;margin:0 0 10px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .accrow{display:flex;align-items:center;gap:8px;font-size:14px}
+  .accbar{flex:1;height:6px;border-radius:3px;background:#20304a;overflow:hidden}
+  .accfill{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
+  .streak{margin-top:12px;font-size:15px;color:var(--text)}
+  .switch{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+  .switch button{background:#182234;border:1px solid var(--line);color:var(--text);
+    padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
+  .switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .filters{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .filters button{background:transparent;border:1px solid var(--line);color:var(--muted);
+    padding:5px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+  .filters button.on{border-color:var(--accent);color:var(--text)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h3{font-size:16px;margin:0 0 10px;line-height:1.35}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tag{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tag b{color:var(--text);font-weight:600}
+  .badge{font-size:12px;padding:3px 10px;border-radius:999px}
+  .badge.wait{background:rgba(201,162,39,.15);color:var(--wait)}
+  .badge.win{background:rgba(46,168,106,.15);color:#5fd39a}
+  .badge.lose{background:rgba(224,82,82,.15);color:#ff7b7b}
+  .comment{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5}
+  .openbtn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;
+    padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600}
+  .calcard{border-left:3px solid var(--accent);padding-left:12px}
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .cal-nav .mtitle{font-weight:700;font-size:16px}
+  .cal-nav button{background:#182234;border:1px solid var(--line);color:var(--text);
+    width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:15px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .wd{text-align:center;color:var(--muted);font-size:12px;padding:6px 0}
+  .day{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;border-radius:9px;color:var(--text)}
+  .day.dim{color:#54637a}
+  .day.today{outline:1.5px solid var(--accent);outline-offset:-2px}
+  .day.ev{background:#182234;cursor:pointer}
+  .day.sel{background:#1c2a42;outline:2px solid var(--accent2);outline-offset:-2px}
+  .hint{color:var(--muted);font-size:12px;margin:8px 0 0}
+  .dot{position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;left:50%;margin-left:-3px}
+  .dot.win{background:var(--win)} .dot.lose{background:var(--lose)}
+  .dot.wait{background:#f0a83a}
+  .month-evs{margin-top:16px}
+  .month-evs .dl{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .footer{display:flex;gap:24px;justify-content:center;margin-top:24px;font-size:14px}
+  .footer a{color:var(--accent);text-decoration:none}
+  .center{text-align:center}
+  .lock{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  .lock .ic{font-size:52px;margin-bottom:14px}
+  .lock h2{font-size:20px}
+  .lock p{color:var(--muted);font-size:14px;max-width:420px;line-height:1.6}
+  .subbtn{margin-top:14px;display:inline-block;background:linear-gradient(90deg,#4c8dff,#2ea86a);
+    color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-size:15px;font-weight:600}
+  .errbox{margin-top:20vh;text-align:center;color:var(--muted);padding:20px}
+  .vote{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .voteq{font-size:13px;color:var(--muted);margin:0 0 8px}
+  .votebtns{display:flex;gap:8px;flex-wrap:wrap}
+  .votebtns button{background:#182234;border:1px solid var(--line);color:var(--text);
+    padding:7px 14px;border-radius:9px;font-size:13px;cursor:pointer;transition:border-color .2s,background .2s}
+  .votebtns button:hover{border-color:#33507a}
+  .votebtns button.on{border-color:var(--accent);background:#1c2a42}
+  .votebtns button:disabled{opacity:.6;cursor:default}
+  .voteres{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .voteres b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== Настройки ===== */
+var API_URL = "https://still-sea-97f1.vb92455.workers.dev/";
+var CHANNEL = "prognozodrom";
+
+var app = document.getElementById("app");
+
+/* ===== Надёжное получение пропуска от Telegram ===== */
+function getInitData(){
+  try{
+    var t = window.Telegram && window.Telegram.WebApp;
+    if (t && t.initData) return t.initData;
+    // запасной путь: Telegram иногда кладёт пропуск в адрес страницы
+    var h = (location.hash || "").slice(1);
+    var m = /(?:^|&)tgWebAppData=([^&]*)/.exec(h);
+    if (m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return "";
+}
+function tgReady(){
+  try{ if(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.ready) window.Telegram.WebApp.ready(); }catch(e){}
+}
+function waitInitData(ms){
+  var t0 = Date.now();
+  tgReady();
+  return new Promise(function(res){
+    (function poll(){
+      var d = getInitData();
+      if (d) return res(d);
+      if (Date.now() - t0 >= ms) return res("");
+      setTimeout(poll, 150);
+    })();
+  });
+}
+
+/* ===== Экраны ===== */
+function showLock(){
+  app.innerHTML =
+    '<div class="lock">' +
+      '<div class="ic">&#128274;</div>' +
+      '<h2>Календарь прогнозов</h2>' +
+      '<p>Эта страница открывается только внутри Telegram. Подпишитесь на канал и откройте календарь по кнопке в чате с ботом или из поста канала.</p>' +
+      '<a class="subbtn" href="https://t.me/' + CHANNEL + '">Подписаться на @' + CHANNEL + '</a>' +
+    '</div>';
+}
+function showErr(msg){
+  app.innerHTML = '<div class="errbox"><h2>Не получилось загрузить прогнозы</h2><p>' + msg +
+    '</p><p style="font-size:13px">Закройте календарь и откройте заново через кнопку бота.</p></div>';
+}
+
+/* ===== Данные и утилиты ===== */
+var RAW = [], VIEW = "list", FILTER = "all", STREAK = null;
+var VOTES = {}, MINE = {}, voteBusy = {};
+
+function daysWord(n){
+  var d = n % 100; if (d >= 11 && d <= 14) return "дней";
+  d = n % 10;
+  if (d === 1) return "день";
+  if (d >= 2 && d <= 4) return "дня";
+  return "дней";
+}
+function votesWord(n){
+  var d = n % 100; if (d >= 11 && d <= 14) return "голосов";
+  d = n % 10;
+  if (d === 1) return "голос";
+  if (d >= 2 && d <= 4) return "голоса";
+  return "голосов";
+}
+
+/* Стабильный короткий id прогноза по его названию */
+function hashId(s){
+  var h = 5381, i;
+  s = (s || "").toString();
+  for (i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff; }
+  return "p" + h.toString(36);
+}
+
+function csvParse(text){
+  var rows = [], row = [], cur = "", inQ = false, i, c;
+  for (i = 0; i < text.length; i++){
+    c = text[i];
+    if (inQ){
+      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ","){ row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r"){
+        if (c === "\r" && text[i+1] === "\n") i++;
+        row.push(cur); rows.push(row); row = []; cur = "";
+      } else cur += c;
+    }
+  }
+  if (cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function norm(s){ return (s || "").toString().trim().toLowerCase().replace(/ё/g,"е"); }
+
+function mapStatus(s){
+  s = norm(s);
+  if (s === "win" || s.indexOf("сбыл") === 0 && s.indexOf("не") !== 0) return "win";
+  if (s === "lose" || s.indexOf("не сбыл") === 0) return "lose";
+  return "wait";
+}
+
+function parseDate(v){
+  v = (v || "").toString().trim();
+  var m = /^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})/.exec(v);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  var d = new Date(v);
+  return isNaN(d) ? null : d;
+}
+function fmtDate(d){
+  var mo = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  return d.getDate() + " " + mo[d.getMonth()] + " " + d.getFullYear();
+}
+function esc(s){ return (s||"").toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function prob(p){
+  p = (p||"").toString().trim();
+  if (p === "") return "";
+  return /%/.test(p) ? p : p + "%";
+}
+
+/* Собираем прогнозы из CSV */
+function buildItems(rows){
+  if (!rows.length) return [];
+  var head = rows[0].map(norm);
+  function col(names){
+    for (var i=0;i<head.length;i++)
+      for (var j=0;j<names.length;j++)
+        if (head[i].indexOf(names[j]) !== -1) return i;
+    return -1;
+  }
+  var iT = col(["title","название","прогноз"]);
+  var iP = col(["prob","вероятн"]);
+  var iD = col(["deadline","дедлайн","срок"]);
+  var iS = col(["status","статус"]);
+  var iL = col(["link","ссылк"]);
+  var iC = col(["comment","комментар","итог","note","примечан"]);
+  var iC2 = col(["итог2","result"]);
+  var out = [], r, i;
+  for (i = 1; i < rows.length; i++){
+    r = rows[i];
+    if (!r || !r.join("").trim()) continue;
+    var title = iT > -1 ? (r[iT]||"").trim() : "";
+    if (!title) title = (r[0]||"").trim();
+    if (!title) continue;
+    out.push({
+      title: title,
+      prob:  iP > -1 ? prob(r[iP]) : "",
+      date:  iD > -1 ? parseDate(r[iD]) : null,
+      status:iS > -1 ? mapStatus(r[iS]) : "wait",
+      link:  iL > -1 ? (r[iL]||"").trim() : "",
+      comment:iC > -1 ? (r[iC]||"").trim() : "",
+      result:iC2 > -1 ? (r[iC2]||"").trim() : ""
+    });
+  }
+  out.sort(function(a,b){ return (a.date?a.date.getTime():0) - (b.date?b.date.getTime():0); });
+  return out;
+}
+
+function badge(st){
+  var t = st === "win" ? "Сбылся" : st === "lose" ? "Не сбылся" : "Ожидается";
+  return '<span class="badge ' + st + '">' + t + "</span>";
+}
+function dot(st){ return '<span class="dot ' + st + '"></span>'; }
+
+/* Прогноз открыт для голосования: статус «ожидается» и дедлайн не прошёл */
+function canVote(it){
+  if (it.status !== "wait") return false;
+  if (!it.date) return true;
+  var t = new Date(); t.setHours(0,0,0,0);
+  return it.date >= t;
+}
+
+function voteBlockHTML(it){
+  var id = hashId(it.title);
+  var t = VOTES[id] || { yes: 0, no: 0 };
+  var mine = MINE[id] || "";
+  var total = (t.yes || 0) + (t.no || 0);
+  var html = '<div class="vote"><p class="voteq">А ты как думаешь — сбудется?</p><div class="votebtns">';
+  html += '<button data-vote="yes" data-id="' + id + '"' + (mine === "yes" ? ' class="on"' : "") + '>\u2705 Сбудется' +
+          (total ? " · " + Math.round((t.yes || 0) / total * 100) + "%" : "") + "</button>";
+  html += '<button data-vote="no" data-id="' + id + '"' + (mine === "no" ? ' class="on"' : "") + '>\u274C Не сбудется' +
+          (total ? " · " + Math.round((t.no || 0) / total * 100) + "%" : "") + "</button>";
+  html += "</div>";
+  if (total) {
+    html += '<p class="voteres">Голосов: <b>' + total + "</b> " + votesWord(total);
+    if (mine) html += " · Твой голос: <b>" + (mine === "yes" ? "Сбудется" : "Не сбудется") + "</b>";
+    html += "</p>";
+  } else {
+    html += '<p class="voteres">Пока никто не голосовал — будь первым!</p>';
+  }
+  html += "</div>";
+  return html;
+}
+
+function cardHTML(it, withBtn){
+  var tags = "";
+  if (it.prob)  tags += '<span class="tag">Вероятность: <b>' + esc(it.prob) + "</b></span>";
+  if (it.date)  tags += '<span class="tag">Дедлайн: <b>' + fmtDate(it.date) + "</b></span>";
+  tags += badge(it.status);
+  var c = it.comment ? esc(it.comment) : "";
+  if (it.result) c = (c ? c + " " : "") + "Итог: " + esc(it.result);
+  var btn = (withBtn && it.link) ? '<a class="openbtn" href="' + esc(it.link) + '">Открыть пост &#8594;</a>' : "";
+  var vote = canVote(it) ? voteBlockHTML(it) : "";
+  return '<div class="card"><h3>' + esc(it.title) + '</h3><div class="tags">' + tags + "</div>" +
+         (c ? '<p class="comment">' + c + "</p>" : "") + vote + btn + "</div>";
+}
+
+/* Голосование */
+function castVote(id, vote){
+  if (voteBusy[id]) return;
+  voteBusy[id] = true;
+  app.querySelectorAll('[data-vote][data-id="' + id + '"]').forEach(function(b){ b.disabled = true; });
+  waitInitData(2000).then(function(initData){
+    if (!initData){ voteBusy[id] = false; return; }
+    fetch(API_URL + "vote", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ initData: initData, id: id, vote: vote })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (j && j.ok){
+        VOTES[id] = j.tally || { yes: 0, no: 0 };
+        MINE[id] = j.mine || "";
+        if (j.streak) STREAK = { ok: true, streak: j.streak };
+      }
+      voteBusy[id] = false;
+      render();
+    })
+    .catch(function(){ voteBusy[id] = false; });
+  });
+}
+
+/* Точность */
+function accuracy(){
+  var closed = RAW.filter(function(x){ return x.status !== "wait"; });
+  if (!closed.length) return null;
+  var w = closed.filter(function(x){ return x.status === "win"; }).length;
+  return Math.round(w / closed.length * 100);
+}
+
+/* Вид фильтра */
+function filtered(){
+  return RAW.filter(function(x){
+    if (FILTER === "all") return true;
+    return x.status === FILTER;
+  });
+}
+
+/* Рендер */
+function render(){
+  var acc = accuracy();
+  var accHTML = acc === null
+    ? '<span style="color:var(--muted)">Пока нет завершённых прогнозов</span>'
+    : '<b style="color:var(--accent)">' + acc + "%</b>";
+  var accFill = acc === null ? 0 : acc;
+
+  var streakHTML = "";
+  if (STREAK && STREAK.ok && STREAK.streak > 0) {
+    streakHTML = '<div class="streak">🔥 Твоя серия: <b>' + STREAK.streak + "</b> " + daysWord(STREAK.streak) + " подряд</div>";
+  }
+  var html =
+    '<div class="panel" style="margin-bottom:14px">' +
+      '<h1>Прогнозодром</h1>' +
+      '<p class="sub">Календарь прогнозов канала &middot; ставки на будущее с открытой статистикой</p>' +
+      '<div class="accrow"><span style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Точность канала</span>' +
+      '<span class="accbar"><span class="accfill" style="display:block;width:' + accFill + '%"></span></span>' + accHTML + "</div>" +
+      streakHTML +
+    "</div>";
+
+  var views = [["list","&#9776; Список"],["cards","&#8862; Карточки"],["calendar","&#128197; Календарь"]];
+  var fils  = [["all","Все"],["wait","Ожидаются"],["win","Сбылись"],["lose","Не сбылись"]];
+  html += '<div class="switch">' + views.map(function(v){
+    return '<button data-view="' + v[0] + '" class="' + (VIEW===v[0]?"on":"") + '">' + v[1] + "</button>";
+  }).join("") + "</div>";
+  html += '<div class="filters">' + fils.map(function(f){
+    return '<button data-fil="' + f[0] + '" class="' + (FILTER===f[0]?"on":"") + '">' + f[1] + "</button>";
+  }).join("") + "</div>";
+
+  if (VIEW === "calendar") html += calendarHTML();
+  else {
+    var its = filtered();
+    if (!its.length) html += '<div class="panel center" style="color:var(--muted)">Пока пусто — прогнозы появятся из таблицы</div>';
+    else its.forEach(function(it){ html += cardHTML(it, true); });
+  }
+
+  html += '<div class="footer">' +
+    '<a href="https://t.me/' + CHANNEL + '">&#8594; Канал @' + CHANNEL + '</a>' +
+    '<a href="https://t.me/' + CHANNEL + '">&#8594; Чат прогнозов</a></div>';
+
+  app.innerHTML = html;
+  app.querySelectorAll("[data-view]").forEach(function(b){
+    b.onclick = function(){ VIEW = b.getAttribute("data-view"); render(); };
+  });
+  app.querySelectorAll("[data-fil]").forEach(function(b){
+    b.onclick = function(){ FILTER = b.getAttribute("data-fil"); render(); };
+  });
+  app.querySelectorAll(".cal-nav button[data-dir]").forEach(function(b){
+    b.onclick = function(){ calShift(parseInt(b.getAttribute("data-dir"),10)); };
+  });
+  app.querySelectorAll(".day[data-day]").forEach(function(el){
+    el.onclick = function(){
+      var d = parseInt(el.getAttribute("data-day"), 10);
+      calSel = (calSel === d) ? null : d;
+      render();
+      var panel = document.getElementById("daypanel");
+      if (panel && calSel !== null) panel.scrollIntoView({ behavior:"smooth", block:"nearest" });
+    };
+  });
+  app.querySelectorAll("[data-vote]").forEach(function(b){
+    b.onclick = function(){ castVote(b.getAttribute("data-id"), b.getAttribute("data-vote")); };
+  });
+}
+
+var calY, calM, calSel;
+function calShift(d){
+  calM += d;
+  if (calM < 0){ calM = 11; calY--; }
+  if (calM > 11){ calM = 0; calY++; }
+  calSel = null;
+  render();
+}
+
+function calendarHTML(){
+  if (calY === undefined){ var now = new Date(); calY = now.getFullYear(); calM = now.getMonth(); }
+  var mo = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  var first = new Date(calY, calM, 1);
+  var start = (first.getDay() + 6) % 7; // Пн=0
+  var days = new Date(calY, calM+1, 0).getDate();
+  var today = new Date();
+
+  function evOn(d){
+    return RAW.filter(function(x){ return x.date && x.date.getFullYear()===calY && x.date.getMonth()===calM && x.date.getDate()===d; });
+  }
+  var cells = "";
+  ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(function(w){ cells += '<div class="wd">' + w + "</div>"; });
+  for (var i = 0; i < start; i++) cells += '<div class="day dim"></div>';
+  for (var d = 1; d <= days; d++){
+    var ev = evOn(d);
+    var cls = "day" + (ev.length ? " ev" : "") +
+      (d===today.getDate() && calM===today.getMonth() && calY===today.getFullYear() ? " today" : "") +
+      (calSel === d && ev.length ? " sel" : "");
+    cells += '<div class="' + cls + '"' + (ev.length ? ' data-day="' + d + '"' : "") + '>' +
+             d + (ev.length ? dot(ev[0].status) : "") + "</div>";
+  }
+
+  /* Панель под календарём: выбранная дата или все события месяца */
+  var shown, label;
+  if (calSel !== null && calSel !== undefined){
+    shown = evOn(calSel);
+    label = "Прогнозы на " + calSel + " " + mo[calM].toLowerCase() + " " + calY;
+  } else {
+    shown = RAW.filter(function(x){ return x.date && x.date.getFullYear()===calY && x.date.getMonth()===calM; });
+    label = "Все прогнозы месяца";
+  }
+
+  var below = '<div class="month-evs" id="daypanel"><p class="dl">' + label + "</p>";
+  if (!shown.length){
+    below += '<p class="dl">На эту дату прогнозов нет — нажми на день с точкой &#128293;</p>';
+  } else {
+    shown.forEach(function(it){
+      below += '<p class="dl">Дедлайн: ' + fmtDate(it.date) + "</p>" +
+               cardHTML(it, true).replace('class="card"','class="card calcard"');
+    });
+  }
+  below += "</div>";
+
+  return '<div class="panel">' +
+    '<div class="cal-nav"><button data-dir="-1">&#8592;</button><span class="mtitle">' + mo[calM] + " " + calY + '</span><button data-dir="1">&#8594;</button></div>' +
+    '<div class="cal">' + cells + '</div>' +
+    '<p class="hint">Нажми на дату с точкой — покажу прогноз этого дня</p></div>' + below;
+}
+
+/* ===== Запуск ===== */
+function load(){
+  waitInitData(3000).then(function(initData){
+    if (!initData) return showLock();
+    fetch(API_URL, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ initData: initData })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok) return showErr("Сервер вернул ошибку: " + (j && j.reason ? j.reason : "неизвестно"));
+      var items = buildItems(csvParse(j.csv || ""));
+      RAW = items;
+      render();
+
+      /* Стрик: отмечаем сегодняшний визит */
+      fetch(API_URL + "streak", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ initData: initData })
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        if (s && s.ok) { STREAK = s; render(); }
+      })
+      .catch(function(){});
+
+      /* Итоги голосования по открытым прогнозам */
+      var ids = [];
+      RAW.forEach(function(it){
+        if (canVote(it)){
+          var id = hashId(it.title);
+          if (ids.indexOf(id) < 0) ids.push(id);
+        }
+      });
+      if (ids.length) {
+        fetch(API_URL + "votes", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ initData: initData, ids: ids })
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (j && j.ok){
+            VOTES = j.votes || {};
+            MINE = j.mine || {};
+            render();
+          }
+        })
+        .catch(function(){});
+      }
+    })
+    .catch(function(){ showErr("Сервер недоступен или вернул неожиданный ответ."); });
+  });
+}
+tgReady();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
+else load();
+})();
+</script>
+</body>
+</html>
