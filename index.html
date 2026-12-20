@@ -23,6 +23,7 @@
   .accrow{display:flex;align-items:center;gap:8px;font-size:14px}
   .accbar{flex:1;height:6px;border-radius:3px;background:#20304a;overflow:hidden}
   .accfill{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
+  .streak{margin-top:12px;font-size:15px;color:var(--text)}
   .switch{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
   .switch button{background:#182234;border:1px solid var(--line);color:var(--text);
     padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
@@ -131,7 +132,15 @@ function showErr(msg){
 }
 
 /* ===== Данные и утилиты ===== */
-var RAW = [], VIEW = "list", FILTER = "all";
+var RAW = [], VIEW = "list", FILTER = "all", STREAK = null;
+
+function daysWord(n){
+  var d = n % 100; if (d >= 11 && d <= 14) return "дней";
+  d = n % 10;
+  if (d === 1) return "день";
+  if (d >= 2 && d <= 4) return "дня";
+  return "дней";
+}
 
 function csvParse(text){
   var rows = [], row = [], cur = "", inQ = false, i, c;
@@ -262,12 +271,17 @@ function render(){
     : '<b style="color:var(--accent)">' + acc + "%</b>";
   var accFill = acc === null ? 0 : acc;
 
+  var streakHTML = "";
+  if (STREAK && STREAK.ok && STREAK.streak > 0) {
+    streakHTML = '<div class="streak">🔥 Твоя серия: <b>' + STREAK.streak + "</b> " + daysWord(STREAK.streak) + " подряд</div>";
+  }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
       '<h1>Прогнозодром</h1>' +
       '<p class="sub">Календарь прогнозов канала &middot; ставки на будущее с открытой статистикой</p>' +
       '<div class="accrow"><span style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Точность канала</span>' +
       '<span class="accbar"><span class="accfill" style="display:block;width:' + accFill + '%"></span></span>' + accHTML + "</div>" +
+      streakHTML +
     "</div>";
 
   var views = [["list","&#9776; Список"],["cards","&#8862; Карточки"],["calendar","&#128197; Календарь"]];
@@ -385,6 +399,16 @@ function load(){
       var items = buildItems(csvParse(j.csv || ""));
       RAW = items;
       render();
+      fetch(API_URL + "streak", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ initData: initData })
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        if (s && s.ok) { STREAK = s; render(); }
+      })
+      .catch(function(){});
     })
     .catch(function(){ showErr("Сервер недоступен или вернул неожиданный ответ."); });
   });
