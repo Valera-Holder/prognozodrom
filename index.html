@@ -28,6 +28,11 @@
   .streak.grow{animation:pulse .9s ease}
   @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
   .streak-note{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .quicklinks{display:flex;gap:10px;margin-top:10px}
+  .quicklinks a{flex:1;display:block;text-align:center;text-decoration:none;color:#fff;
+    font-size:14px;font-weight:600;padding:11px 8px;border-radius:10px}
+  .quicklinks a.gam{background:linear-gradient(90deg,#31b545,#2ea86a)}
+  .quicklinks a.top{background:linear-gradient(90deg,#4c8dff,#3b76e0)}
   .switch{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
   .switch button{background:#182234;border:1px solid var(--line);color:var(--text);
     padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
@@ -375,7 +380,9 @@ function render(){
         " + бонусы <b>" + (STREAK.bonus || 0) + "</b>" +
         (STREAK.justIncreased ? '<span class="up">+1!</span>' : "") + "</div>";
     }
-    streakHTML += '<div class="streak-note">Очки складываются из серии за ежедневную активность (заход в календарь, голосование, попытки в игре) и бонусов за угаданные слова в игре «Угадай слово». Пропустили день — серия начнётся заново, а бонусы за победы останутся с вами.</div>';
+    streakHTML += '<div class="quicklinks">' +
+      '<a class="gam" href="https://t.me/prognozodrom_bot/game">&#127183; Угадайте слово</a>' +
+      '<a class="top" href="https://t.me/prognozodrom_bot/top">&#127942; Рейтинг</a></div>';
   }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
