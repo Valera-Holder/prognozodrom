@@ -109,7 +109,7 @@ function getInitData(){
     if (t && t.initData) return t.initData;
     var h = (location.hash || "").slice(1);
     var m = /(?:^|&)tgWebAppData=([^&]*)/.exec(h);
-    if (m) return decodeURIComponent(m);
+    if (m) return decodeURIComponent(m[1]);
   }catch(e){}
   return "";
 }
@@ -145,7 +145,7 @@ function showErr(msg){
 }
 
 /* ===== Данные и утилиты ===== */
-var RAW = , VIEW = "list", FILTER = "all", STREAK = null;
+var RAW = [], VIEW = "list", FILTER = "all", STREAK = null;
 var VOTES = {}, MINE = {}, voteBusy = {};
 
 function daysWord(n){
@@ -163,15 +163,17 @@ function votesWord(n){
   return "голосов";
 }
 
+/* Сохраняем ответ сервера о серии и ловим момент роста */
 function applyStreak(s){
   if (!s || !s.ok) return;
   var prev = 0;
   try { prev = parseInt(localStorage.getItem("prog_streak") || "0", 10) || 0; } catch(e){}
-  if (s.streak > prev) s.justIncreased = true;
-  try { localStorage.setItem("prog_streak", String(s.streak)); } catch(e){}
+  if ((s.streak || 0) > prev) s.justIncreased = true;
+  try { localStorage.setItem("prog_streak", String(s.streak || 0)); } catch(e){}
   STREAK = s;
 }
 
+/* Стабильный короткий id прогноза по его названию */
 function hashId(s){
   var h = 5381, i;
   s = (s || "").toString();
@@ -180,7 +182,7 @@ function hashId(s){
 }
 
 function csvParse(text){
-  var rows = , row = , cur = "", inQ = false, i, c;
+  var rows = [], row = [], cur = "", inQ = false, i, c;
   for (i = 0; i < text.length; i++){
     c = text[i];
     if (inQ){
@@ -191,7 +193,7 @@ function csvParse(text){
       else if (c === ","){ row.push(cur); cur = ""; }
       else if (c === "\n" || c === "\r"){
         if (c === "\r" && text[i+1] === "\n") i++;
-        row.push(cur); rows.push(row); row = ; cur = "";
+        row.push(cur); rows.push(row); row = []; cur = "";
       } else cur += c;
     }
   }
@@ -211,9 +213,9 @@ function mapStatus(s){
 function parseDate(v){
   v = (v || "").toString().trim();
   var m = /^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})/.exec(v);
-  if (m) return new Date(+m, +m-1, +m);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1]);
   m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);
-  if (m) return new Date(+m, +m-1, +m);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
   var d = new Date(v);
   return isNaN(d) ? null : d;
 }
@@ -228,9 +230,10 @@ function prob(p){
   return /%/.test(p) ? p : p + "%";
 }
 
+/* Собираем прогнозы из CSV */
 function buildItems(rows){
-  if (!rows.length) return ;
-  var head = rows.map(norm);
+  if (!rows.length) return [];
+  var head = rows[0].map(norm);
   function col(names){
     for (var i=0;i<head.length;i++)
       for (var j=0;j<names.length;j++)
@@ -244,12 +247,12 @@ function buildItems(rows){
   var iL = col(["link","ссылк"]);
   var iC = col(["comment","комментар","итог","note","примечан"]);
   var iC2 = col(["итог2","result"]);
-  var out = , r, i;
+  var out = [], r, i;
   for (i = 1; i < rows.length; i++){
     r = rows[i];
     if (!r || !r.join("").trim()) continue;
     var title = iT > -1 ? (r[iT]||"").trim() : "";
-    if (!title) title = (r||"").trim();
+    if (!title) title = (r[0]||"").toString().trim();
     if (!title) continue;
     out.push({
       title: title,
@@ -271,6 +274,7 @@ function badge(st){
 }
 function dot(st){ return '<span class="dot ' + st + '"></span>'; }
 
+/* Прогноз открыт для голосования: статус «ожидается» и дедлайн не прошёл */
 function canVote(it){
   if (it.status !== "wait") return false;
   if (!it.date) return true;
@@ -283,7 +287,7 @@ function voteBlockHTML(it){
   var t = VOTES[id] || { yes: 0, no: 0 };
   var mine = MINE[id] || "";
   var total = (t.yes || 0) + (t.no || 0);
-  var html = '<div class="vote"><p class="voteq">А ты как думаешь — сбудется?</p><div class="votebtns">';
+  var html = '<div class="vote"><p class="voteq">А вы как думаете — сбудется?</p><div class="votebtns">';
   html += '<button data-vote="yes" data-id="' + id + '"' + (mine === "yes" ? ' class="on"' : "") + '>\u2705 Сбудется' +
           (total ? " · " + Math.round((t.yes || 0) / total * 100) + "%" : "") + "</button>";
   html += '<button data-vote="no" data-id="' + id + '"' + (mine === "no" ? ' class="on"' : "") + '>\u274C Не сбудется' +
@@ -291,10 +295,10 @@ function voteBlockHTML(it){
   html += "</div>";
   if (total) {
     html += '<p class="voteres">Голосов: <b>' + total + "</b> " + votesWord(total);
-    if (mine) html += " · Твой голос: <b>" + (mine === "yes" ? "Сбудется" : "Не сбудется") + "</b>";
+    if (mine) html += " · Ваш голос: <b>" + (mine === "yes" ? "Сбудется" : "Не сбудется") + "</b>";
     html += "</p>";
   } else {
-    html += '<p class="voteres">Пока никто не голосовал — будь первым!</p>';
+    html += '<p class="voteres">Пока никто не голосовал — будьте первым!</p>';
   }
   html += "</div>";
   return html;
@@ -313,6 +317,7 @@ function cardHTML(it, withBtn){
          (c ? '<p class="comment">' + c + "</p>" : "") + vote + btn + "</div>";
 }
 
+/* Голосование */
 function castVote(id, vote){
   if (voteBusy[id]) return;
   voteBusy[id] = true;
@@ -329,7 +334,7 @@ function castVote(id, vote){
       if (j && j.ok){
         VOTES[id] = j.tally || { yes: 0, no: 0 };
         MINE[id] = j.mine || "";
-        applyStreak({ ok: true, streak: j.streak });
+        applyStreak({ ok: true, streak: j.streak, bonus: j.bonus, total: j.total });
       }
       voteBusy[id] = false;
       render();
@@ -338,6 +343,7 @@ function castVote(id, vote){
   });
 }
 
+/* Точность */
 function accuracy(){
   var closed = RAW.filter(function(x){ return x.status !== "wait"; });
   if (!closed.length) return null;
@@ -345,6 +351,7 @@ function accuracy(){
   return Math.round(w / closed.length * 100);
 }
 
+/* Вид фильтра */
 function filtered(){
   return RAW.filter(function(x){
     if (FILTER === "all") return true;
@@ -352,6 +359,7 @@ function filtered(){
   });
 }
 
+/* Рендер */
 function render(){
   var acc = accuracy();
   var accHTML = acc === null
@@ -361,13 +369,13 @@ function render(){
 
   var streakHTML = "";
   if (STREAK && STREAK.ok) {
-    if (STREAK.streak > 0 || (STREAK.total || 0) > 0) {
+    if ((STREAK.streak || 0) > 0 || (STREAK.total || 0) > 0) {
       streakHTML = '<div class="streak' + (STREAK.justIncreased ? " grow" : "") + '">🔥 Очки: <b>' + (STREAK.total || 0) +
         "</b> — серия <b>" + (STREAK.streak || 0) + "</b> " + daysWord(STREAK.streak || 0) +
         " + бонусы <b>" + (STREAK.bonus || 0) + "</b>" +
         (STREAK.justIncreased ? '<span class="up">+1!</span>' : "") + "</div>";
     }
-    streakHTML += '<div class="streak-note">Очки складываются из серии за ежедневную активность и бонусов за угаданные слова в игре «Угадай слово». Пропустили день — серия начнётся заново, а бонусы за победы останутся с вами.</div>';
+    streakHTML += '<div class="streak-note">Очки складываются из серии за ежедневную активность (заход в календарь, голосование, попытки в игре) и бонусов за угаданные слова в игре «Угадай слово». Пропустили день — серия начнётся заново, а бонусы за победы останутся с вами.</div>';
   }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
@@ -381,10 +389,10 @@ function render(){
   var views = [["list","&#9776; Список"],["cards","&#8862; Карточки"],["calendar","&#128197; Календарь"]];
   var fils  = [["all","Все"],["wait","Ожидаются"],["win","Сбылись"],["lose","Не сбылись"]];
   html += '<div class="switch">' + views.map(function(v){
-    return '<button data-view="' + v + '" class="' + (VIEW===v?"on":"") + '">' + v + "</button>";
+    return '<button data-view="' + v[0] + '" class="' + (VIEW===v[0]?"on":"") + '">' + v[1] + "</button>";
   }).join("") + "</div>";
   html += '<div class="filters">' + fils.map(function(f){
-    return '<button data-fil="' + f + '" class="' + (FILTER===f?"on":"") + '">' + f + "</button>";
+    return '<button data-fil="' + f[0] + '" class="' + (FILTER===f[0]?"on":"") + '">' + f[1] + "</button>";
   }).join("") + "</div>";
 
   if (VIEW === "calendar") html += calendarHTML();
@@ -451,9 +459,10 @@ function calendarHTML(){
       (d===today.getDate() && calM===today.getMonth() && calY===today.getFullYear() ? " today" : "") +
       (calSel === d && ev.length ? " sel" : "");
     cells += '<div class="' + cls + '"' + (ev.length ? ' data-day="' + d + '"' : "") + '>' +
-             d + (ev.length ? dot(ev.status) : "") + "</div>";
+             d + (ev.length ? dot(ev[0].status) : "") + "</div>";
   }
 
+  /* Панель под календарём: выбранная дата или все события месяца */
   var shown, label;
   if (calSel !== null && calSel !== undefined){
     shown = evOn(calSel);
@@ -465,7 +474,7 @@ function calendarHTML(){
 
   var below = '<div class="month-evs" id="daypanel"><p class="dl">' + label + "</p>";
   if (!shown.length){
-    below += '<p class="dl">На эту дату прогнозов нет — нажми на день с точкой &#128293;</p>';
+    below += '<p class="dl">На эту дату прогнозов нет — нажмите на день с точкой &#128293;</p>';
   } else {
     shown.forEach(function(it){
       below += '<p class="dl">Дедлайн: ' + fmtDate(it.date) + "</p>" +
@@ -477,9 +486,10 @@ function calendarHTML(){
   return '<div class="panel">' +
     '<div class="cal-nav"><button data-dir="-1">&#8592;</button><span class="mtitle">' + mo[calM] + " " + calY + '</span><button data-dir="1">&#8594;</button></div>' +
     '<div class="cal">' + cells + '</div>' +
-    '<p class="hint">Нажми на дату с точкой — покажу прогноз этого дня</p></div>' + below;
+    '<p class="hint">Нажмите на дату с точкой — покажем прогноз этого дня</p></div>' + below;
 }
 
+/* ===== Запуск ===== */
 function load(){
   waitInitData(3000).then(function(initData){
     if (!initData) return showLock();
@@ -495,6 +505,7 @@ function load(){
       RAW = items;
       render();
 
+      /* Стрик: отмечаем сегодняшний визит */
       fetch(API_URL + "streak", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
@@ -506,7 +517,8 @@ function load(){
       })
       .catch(function(){});
 
-      var ids = ;
+      /* Итоги голосования по открытым прогнозам */
+      var ids = [];
       RAW.forEach(function(it){
         if (canVote(it)){
           var id = hashId(it.title);
