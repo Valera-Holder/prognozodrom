@@ -287,6 +287,13 @@ function canVote(it){
   return it.date >= t;
 }
 
+/* Голосование закрыто само: дедлайн прошёл, а статус в таблице ещё не поменяли */
+function isVoteClosed(it){
+  if (it.status !== "wait" || !it.date) return false;
+  var t = new Date(); t.setHours(0,0,0,0);
+  return it.date < t;
+}
+
 function voteBlockHTML(it){
   var id = hashId(it.title);
   var t = VOTES[id] || { yes: 0, no: 0 };
@@ -317,7 +324,8 @@ function cardHTML(it, withBtn){
   var c = it.comment ? esc(it.comment) : "";
   if (it.result) c = (c ? c + " " : "") + "Итог: " + esc(it.result);
   var btn = (withBtn && it.link) ? '<a class="openbtn" href="' + esc(it.link) + '">Открыть пост &#8594;</a>' : "";
-  var vote = canVote(it) ? voteBlockHTML(it) : "";
+  var vote = canVote(it) ? voteBlockHTML(it) :
+    (isVoteClosed(it) ? '<div class="vote"><p class="voteres">&#128274; Голосование закрыто</p></div>' : "");
   return '<div class="card"><h3>' + esc(it.title) + '</h3><div class="tags">' + tags + "</div>" +
          (c ? '<p class="comment">' + c + "</p>" : "") + vote + btn + "</div>";
 }
