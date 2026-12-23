@@ -92,6 +92,29 @@
   .votebtns button:disabled{opacity:.6;cursor:default}
   .voteres{font-size:13px;color:var(--muted);margin:8px 0 0}
   .voteres b{color:var(--text)}
+  .mz-wrap{text-align:center;margin:8px 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mz-scene{position:relative;display:inline-block}
+  .mz-scene svg{display:block;animation:mz-breathe 2.8s ease-in-out infinite}
+  .mz-star{transform-origin:60px 13px}
+  .mz-arc{opacity:0}
+  .mz-pupil{transition:opacity .2s}
+  .mz-wrap.joy .mz-scene svg{animation:mz-hop .52s cubic-bezier(.34,1.56,.64,1) 3}
+  .mz-wrap.joy .mz-star{animation:mz-spin .8s linear 3}
+  .mz-wrap.joy .mz-pupil{opacity:0}
+  .mz-wrap.joy .mz-arc{opacity:1}
+  .mz-wrap.joy .mz-spark{animation:mz-pop 1.3s ease-out 1}
+  .mz-spark{position:absolute;font-size:15px;opacity:0;pointer-events:none}
+  .mz-spark.s1{left:-16px;top:8px}
+  .mz-spark.s2{right:-18px;top:16px}
+  .mz-spark.s3{left:50%;margin-left:-8px;top:-16px}
+  .mz-say{margin-top:2px;font-size:14px;font-weight:600;color:#cfe0ef}
+  .mz-stats{display:none;margin-top:3px;font-size:12px;color:#7f93a8}
+  .mz-stats.open{display:block}
+  .mz-stats b{color:var(--text)}
+  @keyframes mz-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes mz-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
+  @keyframes mz-spin{to{transform:rotate(360deg)}}
+  @keyframes mz-pop{0%{opacity:0;transform:translateY(6px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-20px) scale(1.3)}}
 </style>
 </head>
 <body>
@@ -372,6 +395,45 @@ function filtered(){
   });
 }
 
+
+var MZ_SVG =
+  '<svg viewBox="0 0 120 120" width="92" height="92"><line x1="60" y1="30" x2="60" y2="17" stroke="#2ea86a" stroke-width="3.5" stroke-linecap="round"/><path class="mz-star" d="M60 2l4 8.2 9 1.3-6.5 6.3 1.5 8.9-8-4.2-8 4.2 1.5-8.9-6.5-6.3 9-1.3z" fill="#ffd83d"/><circle cx="60" cy="64" r="36" fill="#3ecf6e"/><ellipse cx="60" cy="78" rx="20" ry="13" fill="#7fe0a0" opacity=".5"/><circle cx="46" cy="60" r="7.5" fill="#fff"/><circle cx="74" cy="60" r="7.5" fill="#fff"/><circle class="mz-pupil" cx="47" cy="61" r="3.4" fill="#13324a"/><circle class="mz-pupil" cx="75" cy="61" r="3.4" fill="#13324a"/><path class="mz-arc" d="M40 61q6-6 12 0" stroke="#13324a" stroke-width="3" fill="none" stroke-linecap="round"/><path class="mz-arc" d="M68 61q6-6 12 0" stroke="#13324a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="70" rx="6" ry="4" fill="#ff9db0" opacity=".65"/><ellipse cx="82" cy="70" rx="6" ry="4" fill="#ff9db0" opacity=".65"/><path d="M50 72q10 9 20 0" stroke="#0e5c2f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+var MZ_INNER =
+  '<div class="mz-scene"><span class="mz-spark s1">\u2728</span><span class="mz-spark s2">\u2b50</span><span class="mz-spark s3">\u2728</span>' +
+  MZ_SVG + '</div>';
+var mzShown = false, mzGreet = false;
+function mzPhrase(s, increased){
+  if (increased) return 'Ура! Серия выросла — так держать!';
+  return s > 9 ? 'Невероятная серия! Ты легенда' :
+         s > 2 ? 'Ты в отличной форме — так держать!' :
+         s > 0 ? 'Серия растёт — не останавливайся!' :
+                 'Привет! Я Прогнозик — рад тебя видеть!';
+}
+function mascotCelebrate(sayText){
+  var wrap = document.getElementById('mz');
+  if (!wrap) return;
+  if (sayText){ var say = document.getElementById('mzsay'); if (say) say.textContent = sayText; }
+  wrap.classList.remove('joy');
+  void wrap.offsetWidth;
+  wrap.classList.add('joy');
+  setTimeout(function(){ wrap.classList.remove('joy'); }, 1900);
+}
+function mzAfterRender(){
+  var wrap = document.getElementById('mz');
+  if (!wrap) return;
+  wrap.onclick = function(){
+    var st = document.getElementById('mzstats');
+    if (st) st.classList.toggle('open');
+  };
+  if (!mzShown){
+    mzShown = true;
+    setTimeout(function(){ mascotCelebrate(); }, 350);
+  } else if (STREAK && STREAK.justIncreased && !mzGreet){
+    mzGreet = true;
+    setTimeout(function(){ mascotCelebrate('Ура! Серия выросла — так держать!'); }, 250);
+  }
+}
+
 /* Рендер */
 function render(){
   var acc = accuracy();
@@ -382,15 +444,13 @@ function render(){
 
   var streakHTML = "";
   if (STREAK && STREAK.ok) {
-    if ((STREAK.streak || 0) > 0 || (STREAK.total || 0) > 0) {
-      streakHTML = '<div class="streak' + (STREAK.justIncreased ? " grow" : "") + '">🔥 Очки: <b>' + (STREAK.total || 0) +
-        "</b> — серия <b>" + (STREAK.streak || 0) + "</b> " + daysWord(STREAK.streak || 0) +
-        " + бонусы <b>" + (STREAK.bonus || 0) + "</b>" +
-        (STREAK.justIncreased ? '<span class="up">+1!</span>' : "") + "</div>";
-    }
-    streakHTML += '<div class="quicklinks">' +
+    streakHTML = '<div class="mz-wrap" id="mz">' + MZ_INNER +
+      '<div class="mz-say" id="mzsay">' + mzPhrase(STREAK.streak || 0, STREAK.justIncreased) + '</div>' +
+      '<div class="mz-stats" id="mzstats">Очки: <b>' + (STREAK.total || 0) + '</b> — серия <b>' + (STREAK.streak || 0) +
+      '</b> ' + daysWord(STREAK.streak || 0) + ' + бонусы <b>' + (STREAK.bonus || 0) + '</b></div>' +
+      '<div class="quicklinks">' +
       '<a class="gam" href="https://t.me/prognozodrom_bot/game">&#127183; Угадайте слово</a>' +
-      '<a class="top" href="https://t.me/prognozodrom_bot/top">&#127942; Рейтинг</a></div>';
+      '<a class="top" href="https://t.me/prognozodrom_bot/top">&#127942; Рейтинг</a></div></div>';
   }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
@@ -443,6 +503,7 @@ function render(){
   app.querySelectorAll("[data-vote]").forEach(function(b){
     b.onclick = function(){ castVote(b.getAttribute("data-id"), b.getAttribute("data-vote")); };
   });
+  mzAfterRender();
 }
 
 var calY, calM, calSel;
