@@ -92,29 +92,27 @@
   .votebtns button:disabled{opacity:.6;cursor:default}
   .voteres{font-size:13px;color:var(--muted);margin:8px 0 0}
   .voteres b{color:var(--text)}
-  .mz-wrap{text-align:center;margin:8px 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .mz-scene{position:relative;display:inline-block}
-  .mz-scene svg{display:block;animation:mz-breathe 2.8s ease-in-out infinite}
-  .mz-star{transform-origin:60px 13px}
-  .mz-arc{opacity:0}
-  .mz-pupil{transition:opacity .2s}
-  .mz-wrap.joy .mz-scene svg{animation:mz-hop .52s cubic-bezier(.34,1.56,.64,1) 3}
-  .mz-wrap.joy .mz-star{animation:mz-spin .8s linear 3}
-  .mz-wrap.joy .mz-pupil{opacity:0}
-  .mz-wrap.joy .mz-arc{opacity:1}
-  .mz-wrap.joy .mz-spark{animation:mz-pop 1.3s ease-out 1}
-  .mz-spark{position:absolute;font-size:15px;opacity:0;pointer-events:none}
-  .mz-spark.s1{left:-16px;top:8px}
-  .mz-spark.s2{right:-18px;top:16px}
-  .mz-spark.s3{left:50%;margin-left:-8px;top:-16px}
-  .mz-say{margin-top:2px;font-size:14px;font-weight:600;color:#cfe0ef}
-  .mz-stats{display:none;margin-top:3px;font-size:12px;color:#7f93a8}
-  .mz-stats.open{display:block}
-  .mz-stats b{color:var(--text)}
-  @keyframes mz-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-  @keyframes mz-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
-  @keyframes mz-spin{to{transform:rotate(360deg)}}
-  @keyframes mz-pop{0%{opacity:0;transform:translateY(6px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-20px) scale(1.3)}}
+  .mascot{position:relative;text-align:center;margin:10px 0 4px;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  .mascot svg{width:78px;height:78px;overflow:visible;display:block;margin:0 auto}
+  .mascot .mbody{transform-origin:50% 78%;animation:mSway 3s ease-in-out infinite}
+  .mascot.party .mbody{animation:mJump .6s ease-in-out 4}
+  .mascot.party .mstar{animation:mSpin .5s linear 4;transform-box:fill-box;transform-origin:center}
+  .meye{opacity:0}
+  .mascot.party .meye{opacity:1}
+  .mascot.party .meyew,.mascot.party .mpup{opacity:0}
+  .mspark{position:absolute;opacity:0;pointer-events:none;font-size:15px}
+  .ms1{left:6%;top:22%}
+  .ms2{right:8%;top:8%}
+  .ms3{right:0;top:48%}
+  .mascot.party .mspark{animation:mFly 1s ease-out 2}
+  .mphrase{display:inline-block;margin-top:4px;background:#1c2a42;border:1px solid var(--line);color:var(--text);font-size:13px;padding:6px 12px;border-radius:12px;line-height:1.45}
+  .mstats{display:none;margin-top:6px;font-size:13px;color:var(--muted);text-align:center}
+  .mstats.show{display:block}
+  .mstats .up{color:#5fd39a;font-weight:700;margin-left:4px}
+  @keyframes mSway{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes mJump{0%,100%{transform:translateY(0)}30%{transform:translateY(-16px)}55%{transform:translateY(0) scale(.97)}75%{transform:translateY(-7px)}}
+  @keyframes mSpin{to{transform:rotate(360deg)}}
+  @keyframes mFly{0%{opacity:0;transform:translateY(8px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.25)}}
 </style>
 </head>
 <body>
@@ -196,9 +194,80 @@ function applyStreak(s){
   if (!s || !s.ok) return;
   var prev = 0;
   try { prev = parseInt(localStorage.getItem("prog_streak") || "0", 10) || 0; } catch(e){}
-  if ((s.streak || 0) > prev) s.justIncreased = true;
+  if ((s.streak || 0) > prev) { s.justIncreased = true; mParty(2600); }
   try { localStorage.setItem("prog_streak", String(s.streak || 0)); } catch(e){}
   STREAK = s;
+}
+
+/* ===== Прогнозик-динозаврик ===== */
+var DINO_SVG =
+'<svg viewBox="0 0 100 100" aria-hidden="true">' +
+'<g class="mbody">' +
+'<path d="M28 70 Q4 66 8 50 Q13 60 33 58 Z" fill="#2e8f47"/>' +
+'<path d="M25 47 L29 36 L37 44 Z" fill="#2e8f47"/>' +
+'<path d="M36 40 L41 29 L48 38 Z" fill="#2e8f47"/>' +
+'<ellipse cx="46" cy="60" rx="23" ry="19" fill="#4cc76a"/>' +
+'<ellipse cx="50" cy="66" rx="12" ry="9" fill="#bfe8c8"/>' +
+'<rect x="33" y="74" width="9" height="11" rx="4" fill="#3fb85c"/>' +
+'<rect x="49" y="74" width="9" height="11" rx="4" fill="#3fb85c"/>' +
+'<circle cx="57" cy="32" r="18" fill="#4cc76a"/>' +
+'<ellipse cx="68" cy="37" rx="8" ry="6" fill="#5fd08a"/>' +
+'<circle class="meyew" cx="49" cy="30" r="6.5" fill="#ffffff"/>' +
+'<circle class="meyew" cx="63" cy="30" r="6.5" fill="#ffffff"/>' +
+'<circle class="mpup" cx="51" cy="31" r="2.8" fill="#1c2b33"/>' +
+'<circle class="mpup" cx="65" cy="31" r="2.8" fill="#1c2b33"/>' +
+'<path class="meye" d="M43 31 Q49 25 55 31" stroke="#173f27" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+'<path class="meye" d="M57 31 Q63 25 69 31" stroke="#173f27" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+'<ellipse cx="44" cy="40" rx="4" ry="2.5" fill="#ff9aa2" opacity="0.75"/>' +
+'<ellipse cx="70" cy="40" rx="3.5" ry="2.2" fill="#ff9aa2" opacity="0.75"/>' +
+'<path d="M52 42 Q58 47 64 41" stroke="#173f27" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+'<line x1="57" y1="14" x2="57" y2="9" stroke="#2e8f47" stroke-width="2"/>' +
+'<g class="mstar"><path d="M57 0 L59 5 L64.5 5.4 L60.5 9 L61.7 14 L57 11.5 L52.3 14 L53.5 9 L49.5 5.4 L55 5 Z" fill="#ffd54a" stroke="#e0a800" stroke-width="1"/></g>' +
+'</g>' +
+'</svg>';
+
+var mPartyUntil = 0;
+function mSetParty(on){
+  var m = document.getElementById("mascot");
+  if (m) m.className = "mascot" + (on ? " party" : "");
+}
+function mParty(ms){
+  var dur = ms || 2600;
+  mPartyUntil = Date.now() + dur;
+  mSetParty(true);
+  setTimeout(function(){ if (Date.now() >= mPartyUntil) mSetParty(false); }, dur + 60);
+}
+function applyParty(){ mSetParty(Date.now() < mPartyUntil); }
+function mPhrase(streak, grew){
+  if (grew) return "Ура! Серия выросла — так держать!";
+  var s = streak || 0;
+  if (s >= 10) return "Невероятная серия! Ты легенда";
+  if (s >= 3) return "Ты в отличной форме — так держать!";
+  if (s >= 1) return "Серия растёт — не останавливайся!";
+  return "Привет! Я Прогнозик — рад тебя видеть!";
+}
+function mascotHTML(phrase, party){
+  return '<div class="mascot' + (party ? " party" : "") + '" id="mascot">' + DINO_SVG +
+    '<span class="mspark ms1">&#10024;</span><span class="mspark ms2">&#11088;</span><span class="mspark ms3">&#10024;</span>' +
+    '<div class="mphrase">' + phrase + '</div>' +
+    '<div class="mstats" id="mstats"></div>' +
+    '</div>';
+}
+function fillMStats(){
+  var s = document.getElementById("mstats");
+  if (!s || !(STREAK && STREAK.ok)) return;
+  if ((STREAK.streak || 0) === 0 && (STREAK.total || 0) === 0) return;
+  s.innerHTML = "🔥 Очки: <b>" + (STREAK.total || 0) + "</b> — серия <b>" + (STREAK.streak || 0) +
+    "</b> " + daysWord(STREAK.streak || 0) + " + бонусы <b>" + (STREAK.bonus || 0) + "</b>" +
+    (STREAK.justIncreased ? '<span class="up">+1!</span>' : "");
+}
+function bindMascot(){
+  var m = document.getElementById("mascot");
+  if (!m) return;
+  m.onclick = function(){
+    var s = document.getElementById("mstats");
+    if (s) s.className = (s.className.indexOf("show") >= 0) ? "mstats" : "mstats show";
+  };
 }
 
 /* Стабильный короткий id прогноза по его названию */
@@ -395,45 +464,6 @@ function filtered(){
   });
 }
 
-
-var MZ_SVG =
-  '<svg viewBox="0 0 120 120" width="92" height="92"><line x1="60" y1="30" x2="60" y2="17" stroke="#2ea86a" stroke-width="3.5" stroke-linecap="round"/><path class="mz-star" d="M60 2l4 8.2 9 1.3-6.5 6.3 1.5 8.9-8-4.2-8 4.2 1.5-8.9-6.5-6.3 9-1.3z" fill="#ffd83d"/><circle cx="60" cy="64" r="36" fill="#3ecf6e"/><ellipse cx="60" cy="78" rx="20" ry="13" fill="#7fe0a0" opacity=".5"/><circle cx="46" cy="60" r="7.5" fill="#fff"/><circle cx="74" cy="60" r="7.5" fill="#fff"/><circle class="mz-pupil" cx="47" cy="61" r="3.4" fill="#13324a"/><circle class="mz-pupil" cx="75" cy="61" r="3.4" fill="#13324a"/><path class="mz-arc" d="M40 61q6-6 12 0" stroke="#13324a" stroke-width="3" fill="none" stroke-linecap="round"/><path class="mz-arc" d="M68 61q6-6 12 0" stroke="#13324a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="70" rx="6" ry="4" fill="#ff9db0" opacity=".65"/><ellipse cx="82" cy="70" rx="6" ry="4" fill="#ff9db0" opacity=".65"/><path d="M50 72q10 9 20 0" stroke="#0e5c2f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-var MZ_INNER =
-  '<div class="mz-scene"><span class="mz-spark s1">\u2728</span><span class="mz-spark s2">\u2b50</span><span class="mz-spark s3">\u2728</span>' +
-  MZ_SVG + '</div>';
-var mzShown = false, mzGreet = false;
-function mzPhrase(s, increased){
-  if (increased) return 'Ура! Серия выросла — так держать!';
-  return s > 9 ? 'Невероятная серия! Ты легенда' :
-         s > 2 ? 'Ты в отличной форме — так держать!' :
-         s > 0 ? 'Серия растёт — не останавливайся!' :
-                 'Привет! Я Прогнозик — рад тебя видеть!';
-}
-function mascotCelebrate(sayText){
-  var wrap = document.getElementById('mz');
-  if (!wrap) return;
-  if (sayText){ var say = document.getElementById('mzsay'); if (say) say.textContent = sayText; }
-  wrap.classList.remove('joy');
-  void wrap.offsetWidth;
-  wrap.classList.add('joy');
-  setTimeout(function(){ wrap.classList.remove('joy'); }, 1900);
-}
-function mzAfterRender(){
-  var wrap = document.getElementById('mz');
-  if (!wrap) return;
-  wrap.onclick = function(){
-    var st = document.getElementById('mzstats');
-    if (st) st.classList.toggle('open');
-  };
-  if (!mzShown){
-    mzShown = true;
-    setTimeout(function(){ mascotCelebrate(); }, 350);
-  } else if (STREAK && STREAK.justIncreased && !mzGreet){
-    mzGreet = true;
-    setTimeout(function(){ mascotCelebrate('Ура! Серия выросла — так держать!'); }, 250);
-  }
-}
-
 /* Рендер */
 function render(){
   var acc = accuracy();
@@ -442,20 +472,20 @@ function render(){
     : '<b style="color:var(--accent)">' + acc + "%</b>";
   var accFill = acc === null ? 0 : acc;
 
+  var mPh = mPhrase(STREAK ? STREAK.streak : 0, STREAK && STREAK.justIncreased);
+
   var streakHTML = "";
   if (STREAK && STREAK.ok) {
-    streakHTML = '<div class="mz-wrap" id="mz">' + MZ_INNER +
-      '<div class="mz-say" id="mzsay">' + mzPhrase(STREAK.streak || 0, STREAK.justIncreased) + '</div>' +
-      '<div class="mz-stats" id="mzstats">Очки: <b>' + (STREAK.total || 0) + '</b> — серия <b>' + (STREAK.streak || 0) +
-      '</b> ' + daysWord(STREAK.streak || 0) + ' + бонусы <b>' + (STREAK.bonus || 0) + '</b></div>' +
-      '<div class="quicklinks">' +
+    if (STREAK.justIncreased) mParty(2600);
+    streakHTML += '<div class="quicklinks">' +
       '<a class="gam" href="https://t.me/prognozodrom_bot/game">&#127183; Угадайте слово</a>' +
-      '<a class="top" href="https://t.me/prognozodrom_bot/top">&#127942; Рейтинг</a></div></div>';
+      '<a class="top" href="https://t.me/prognozodrom_bot/top">&#127942; Рейтинг</a></div>';
   }
   var html =
     '<div class="panel" style="margin-bottom:14px">' +
       '<h1>Прогнозодром</h1>' +
       '<p class="sub">Календарь прогнозов канала &middot; ставки на будущее с открытой статистикой</p>' +
+      mascotHTML(mPh, Date.now() < mPartyUntil) +
       '<div class="accrow"><span style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Точность канала</span>' +
       '<span class="accbar"><span class="accfill" style="display:block;width:' + accFill + '%"></span></span>' + accHTML + "</div>" +
       streakHTML +
@@ -482,6 +512,9 @@ function render(){
     '<a href="https://t.me/' + CHANNEL + '">&#8594; Чат прогнозов</a></div>';
 
   app.innerHTML = html;
+  fillMStats();
+  bindMascot();
+  applyParty();
   app.querySelectorAll("[data-view]").forEach(function(b){
     b.onclick = function(){ VIEW = b.getAttribute("data-view"); render(); };
   });
@@ -503,7 +536,6 @@ function render(){
   app.querySelectorAll("[data-vote]").forEach(function(b){
     b.onclick = function(){ castVote(b.getAttribute("data-id"), b.getAttribute("data-vote")); };
   });
-  mzAfterRender();
 }
 
 var calY, calM, calSel;
@@ -580,6 +612,7 @@ function load(){
       var items = buildItems(csvParse(j.csv || ""));
       RAW = items;
       render();
+      mParty(2600);
 
       /* Стрик: отмечаем сегодняшний визит */
       fetch(API_URL + "streak", {
