@@ -371,19 +371,20 @@ function badge(st){
 }
 function dot(st){ return '<span class="dot ' + st + '"></span>'; }
 
-/* Прогноз открыт для голосования: статус «ожидается» и дедлайн не прошёл */
+/* Прогноз открыт для голосования: статус «ожидается» и дедлайн не наступил.
+   Сам день дедлайна голосование уже закрыто: до конца дня цена может измениться. */
 function canVote(it){
   if (it.status !== "wait") return false;
   if (!it.date) return true;
   var t = new Date(); t.setHours(0,0,0,0);
-  return it.date >= t;
+  return it.date > t;
 }
 
-/* Голосование закрыто само: дедлайн прошёл, а статус в таблице ещё не поменяли */
+/* Голосование закрыто само: дедлайн наступил (включая текущий день), а статус в таблице ещё не поменяли */
 function isVoteClosed(it){
   if (it.status !== "wait" || !it.date) return false;
   var t = new Date(); t.setHours(0,0,0,0);
-  return it.date < t;
+  return it.date <= t;
 }
 
 function voteBlockHTML(it){
