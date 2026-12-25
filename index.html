@@ -20,9 +20,6 @@
   h1{font-size:22px;margin:0 0 4px}
   h2{font-size:16px;margin:0 0 10px}
   .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
-  .accrow{display:flex;align-items:center;gap:8px;font-size:14px}
-  .accbar{flex:1;height:6px;border-radius:3px;background:#20304a;overflow:hidden}
-  .accfill{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
   .streak{margin-top:12px;font-size:15px;color:var(--text)}
   .streak .up{color:#5fd39a;font-weight:700;margin-left:4px}
   .streak.grow{animation:pulse .9s ease}
@@ -217,7 +214,7 @@ var DINO_SVG =
 '<circle class="mpup" cx="51" cy="31" r="2.8" fill="#1c2b33"/>' +
 '<circle class="mpup" cx="65" cy="31" r="2.8" fill="#1c2b33"/>' +
 '<path class="meye" d="M43 31 Q49 25 55 31" stroke="#173f27" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-'<path class="meye" d="M57 31 Q63 25 69 31" stroke="#173f27" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+'<path class="meye" d="M57 31 Q63 25 69 31" stroke="#173f27" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
 '<ellipse cx="44" cy="40" rx="4" ry="2.5" fill="#ff9aa2" opacity="0.75"/>' +
 '<ellipse cx="70" cy="40" rx="3.5" ry="2.2" fill="#ff9aa2" opacity="0.75"/>' +
 '<path d="M52 42 Q58 47 64 41" stroke="#173f27" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
@@ -399,9 +396,7 @@ function voteBlockHTML(it){
           (total ? " · " + Math.round((t.no || 0) / total * 100) + "%" : "") + "</button>";
   html += "</div>";
   if (total) {
-    html += '<p class="voteres">Голосов: <b>' + total + "</b> " + votesWord(total);
-    if (mine) html += " · Ваш голос: <b>" + (mine === "yes" ? "Сбудется" : "Не сбудется") + "</b>";
-    html += "</p>";
+    html += '<p class="voteres">' + (mine ? 'Ваш голос: <b>' + (mine === "yes" ? "Сбудется" : "Не сбудется") + '</b>' : 'Вы ещё не голосовали') + "</p>";
   } else {
     html += '<p class="voteres">Пока никто не голосовал — будьте первым!</p>';
   }
@@ -410,17 +405,25 @@ function voteBlockHTML(it){
 }
 
 function cardHTML(it, withBtn){
+  var vid = hashId(it.title);
+  var vt = VOTES[vid] || { yes: 0, no: 0 };
+  var vtTotal = (vt.yes || 0) + (vt.no || 0);
+
   var tags = "";
   if (it.prob)  tags += '<span class="tag">Вероятность: <b>' + esc(it.prob) + "</b></span>";
   if (it.date)  tags += '<span class="tag">Дедлайн: <b>' + fmtDate(it.date) + "</b></span>";
-  tags += badge(it.status);
+  tags += '<span class="tag">Проголосовало: <b>' + vtTotal + "</b></span>";
+  if (it.status === "wait") {
+    tags += badge("wait");
+  } else {
+    var guessed = (it.status === "win") ? (vt.yes || 0) : (vt.no || 0);
+    tags += '<span class="tag">Угадали: <b>' + guessed + " из " + vtTotal + "</b></span>";
+  }
+
   var c = it.comment ? esc(it.comment) : "";
   if (it.result) c = (c ? c + " " : "") + "Итог: " + esc(it.result);
   var btn = (withBtn && it.link) ? '<a class="openbtn" href="' + esc(it.link) + '">Открыть пост &#8594;</a>' : "";
-  var vid = hashId(it.title);
   var closedNow = isVoteClosed(it) || CLOSED[vid];
-  var vt = VOTES[vid] || { yes: 0, no: 0 };
-  var vtTotal = (vt.yes || 0) + (vt.no || 0);
   var vtLine = vtTotal ? ' · Сбудется: <b>' + Math.round((vt.yes || 0) / vtTotal * 100) + '%</b> (' + vtTotal + ' ' + votesWord(vtTotal) + ')' : "";
   var vote = (canVote(it) && !closedNow) ? voteBlockHTML(it) :
     (closedNow ? '<div class="vote"><p class="voteres">&#128274; Голосование закрыто' + vtLine + '</p></div>' : "");
@@ -455,14 +458,6 @@ function castVote(id, vote){
   });
 }
 
-/* Точность */
-function accuracy(){
-  var closed = RAW.filter(function(x){ return x.status !== "wait"; });
-  if (!closed.length) return null;
-  var w = closed.filter(function(x){ return x.status === "win"; }).length;
-  return Math.round(w / closed.length * 100);
-}
-
 /* Вид фильтра */
 function filtered(){
   return RAW.filter(function(x){
@@ -473,12 +468,6 @@ function filtered(){
 
 /* Рендер */
 function render(){
-  var acc = accuracy();
-  var accHTML = acc === null
-    ? '<span style="color:var(--muted)">Пока нет завершённых прогнозов</span>'
-    : '<b style="color:var(--accent)">' + acc + "%</b>";
-  var accFill = acc === null ? 0 : acc;
-
   var mPh = mPhrase(STREAK ? STREAK.streak : 0, STREAK && STREAK.justIncreased);
 
   var streakHTML = "";
@@ -493,12 +482,10 @@ function render(){
       '<h1>Прогнозодром</h1>' +
       '<p class="sub">Календарь прогнозов канала &middot; ставки на будущее с открытой статистикой</p>' +
       mascotHTML(mPh, Date.now() < mPartyUntil) +
-      '<div class="accrow"><span style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Точность канала</span>' +
-      '<span class="accbar"><span class="accfill" style="display:block;width:' + accFill + '%"></span></span>' + accHTML + "</div>" +
       streakHTML +
     "</div>";
 
-  var views = [["list","&#9776; Список"],["cards","&#8862; Карточки"],["calendar","&#128197; Календарь"]];
+  var views = [["list","&#9776; Список"],["calendar","&#128197; Календарь"]];
   var fils  = [["all","Все"],["wait","Ожидаются"],["win","Сбылись"],["lose","Не сбылись"]];
   html += '<div class="switch">' + views.map(function(v){
     return '<button data-view="' + v[0] + '" class="' + (VIEW===v[0]?"on":"") + '">' + v[1] + "</button>";
@@ -633,13 +620,12 @@ function load(){
       })
       .catch(function(){});
 
-      /* Итоги голосования: по открытым и закрытым прогнозам — чтобы закрытая карточка показывала распределение */
+      /* Итоги голосования: запрашиваем счётчики по ВСЕМ прогнозам —
+         и открытым (живой счётчик), и закрытым (чтобы показать «Угадали: X из N») */
       var ids = [];
       RAW.forEach(function(it){
-        if (it.status === "wait" && it.date){
-          var id = hashId(it.title);
-          if (ids.indexOf(id) < 0) ids.push(id);
-        }
+        var id = hashId(it.title);
+        if (ids.indexOf(id) < 0) ids.push(id);
       });
       if (ids.length) {
         fetch(API_URL + "votes", {
@@ -648,32 +634,22 @@ function load(){
           body: JSON.stringify({ initData: initData, ids: ids })
         })
         .then(function(r){ return r.json(); })
-        .then(function(j){
-          if (j && j.ok){
-            VOTES = j.votes || {};
-            MINE = j.mine || {};
+        .then(function(v){
+          if (v && v.ok){
+            var vs = v.votes || {}, mn = v.mine || {}, k;
+            for (k in vs) VOTES[k] = { yes: vs[k].yes || 0, no: vs[k].no || 0 };
+            for (k in mn) MINE[k] = mn[k];
             render();
           }
         })
         .catch(function(){});
       }
     })
-    .catch(function(){ showErr("Сервер недоступен или вернул неожиданный ответ."); });
+    .catch(function(){ showErr("Не получилось связаться с сервером"); });
   });
 }
 
-/* Полночный тик: при смене суток перерисовываем страницу — кнопки прогнозов,
-   у которых наступил дедлайн, исчезают сами, без перезагрузки */
-var lastDayKey = (function(){ var d = new Date(); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); })();
-setInterval(function(){
-  var d = new Date();
-  var k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
-  if (k !== lastDayKey){ lastDayKey = k; render(); }
-}, 60000);
-
-tgReady();
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
-else load();
+load();
 })();
 </script>
 </body>
