@@ -30,6 +30,11 @@
     font-size:14px;font-weight:600;padding:11px 8px;border-radius:10px}
   .quicklinks a.gam{background:linear-gradient(90deg,#31b545,#2ea86a)}
   .quicklinks a.top{background:linear-gradient(90deg,#4c8dff,#3b76e0)}
+  .invite-btn{display:block;width:calc(100% - 0px);margin-top:12px;padding:14px;
+    border:none;border-radius:12px;background:linear-gradient(90deg,#4c8dff,#3b76e0);
+    color:#fff;font-size:15px;font-weight:600;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .invite-btn:active{transform:scale(0.98)}
   .switch{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
   .switch button{background:#182234;border:1px solid var(--line);color:var(--text);
     padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
@@ -122,6 +127,7 @@
 /* ===== Настройки ===== */
 var API_URL = "https://still-sea-97f1.vb92455.workers.dev/";
 var CHANNEL = "prognozodrom";
+var BOT_NAME = "prognozodrom_bot";
 
 var app = document.getElementById("app");
 
@@ -194,6 +200,25 @@ function applyStreak(s){
   if ((s.streak || 0) > prev) { s.justIncreased = true; mParty(2600); }
   try { localStorage.setItem("prog_streak", String(s.streak || 0)); } catch(e){}
   STREAK = s;
+}
+
+/* ===== Приглашение друга ===== */
+function inviteFriend(){
+  var u = null;
+  try {
+    u = window.Telegram && window.Telegram.WebApp &&
+        window.Telegram.WebApp.initDataUnsafe &&
+        window.Telegram.WebApp.initDataUnsafe.user;
+  } catch(e){}
+  if (!u || !u.id) return;
+  var link = "https://t.me/" + BOT_NAME + "?start=ref" + u.id;
+  var text = "Я угадываю прогнозы в Прогнозодроме 🐉 Голосуй со мной:";
+  try {
+    window.Telegram.WebApp.openTelegramLink(
+      "https://t.me/share/url?url=" + encodeURIComponent(link) +
+      "&text=" + encodeURIComponent(text)
+    );
+  } catch(e){}
 }
 
 /* ===== Прогнозик-динозаврик ===== */
@@ -482,6 +507,7 @@ function render(){
       '<h1>Прогнозодром</h1>' +
       '<p class="sub">Календарь прогнозов канала &middot; ставки на будущее с открытой статистикой</p>' +
       mascotHTML(mPh, Date.now() < mPartyUntil) +
+      '<button id="inviteBtn" class="invite-btn" type="button">\uD83C\uDF81 Пригласить друга</button>' +
       streakHTML +
     "</div>";
 
@@ -509,6 +535,8 @@ function render(){
   fillMStats();
   bindMascot();
   applyParty();
+  var ib = document.getElementById("inviteBtn");
+  if (ib) ib.onclick = inviteFriend;
   app.querySelectorAll("[data-view]").forEach(function(b){
     b.onclick = function(){ VIEW = b.getAttribute("data-view"); render(); };
   });
